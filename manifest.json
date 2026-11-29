@@ -1,0 +1,17 @@
+{
+  "name": "VAM Studio — Vibe Agent & MMO Studio",
+  "short_name": "VAM Studio",
+  "description": "Trung tâm săn nguồn, mổ xẻ GitHub/AI App, Video Radar và Xưởng MMO 0 đồng (PC & Mobile PWA).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
