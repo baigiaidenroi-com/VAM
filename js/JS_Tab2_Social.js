@@ -38,7 +38,8 @@
         seenPostMap: {},
         swipeQueue: [],
         swipeIndex: 0,
-        swipeOpen: false
+        swipeOpen: false,
+        sortMode: 'published_desc'
       };
 
       /* Chuan hoa URL & tu nhan dien chinh xac 1 trong 5 nhom nen tang */
@@ -2116,16 +2117,27 @@
           });
         }
 
-        // SAP XEP CHUAN MOI NHAT -> CU NHAT (Me moi cao nhat len tren cung; trong cung 1 phut/me xep #01 moi nhat -> #02 -> #03!)
+        // SAP XEP CHUAN THEO NGAY GIO DANG FB (MOI NHAT -> CU NHAT) / HOAC MOI CAO / THU TU #01->#15
         unifiedList.sort(function (a, b) {
-          var aMin = String(a.tsKey || '').slice(0, 16); // Nhom theo tung phut cao (YYYY-MM-DDTHH:MM)
-          var bMin = String(b.tsKey || '').slice(0, 16);
-          if (aMin !== bMin) return bMin.localeCompare(aMin); // Moi cao nhat LUON len dau!
+          var mode = state.sortMode || 'published_desc';
           var aPub = String((a.data && a.data.PostPublishedAt) || '');
           var bPub = String((b.data && b.data.PostPublishedAt) || '');
-          if (aPub && bPub && aPub !== bPub) return bPub.localeCompare(aPub);
-          if (a.feedOrder !== b.feedOrder) return a.feedOrder - b.feedOrder;
-          return b.tsKey.localeCompare(a.tsKey);
+          if (mode === 'published_desc') {
+            var aEff = aPub || String(a.tsKey || '');
+            var bEff = bPub || String(b.tsKey || '');
+            if (aPub && bPub && aPub !== bPub) return bPub.localeCompare(aPub);
+            if (aPub && !bPub) return -1;
+            if (!aPub && bPub) return 1;
+            if (aEff !== bEff) return bEff.localeCompare(aEff);
+            return a.feedOrder - b.feedOrder;
+          }
+          if (mode === 'feed_order') {
+            if (a.feedOrder !== b.feedOrder) return a.feedOrder - b.feedOrder;
+            return b.tsKey.localeCompare(a.tsKey);
+          }
+          // captured_desc
+          if (a.tsKey !== b.tsKey) return b.tsKey.localeCompare(a.tsKey);
+          return a.feedOrder - b.feedOrder;
         });
 
         // Cap nhat danh sach link GitHub tim thay trong view hien tai -> bat nut 1-Click gui sang Tab 3!
@@ -2242,7 +2254,7 @@
               var fullOriginal = cleanSocialPostText(card.RawSourcePreview || card.CoreSummary3Bullets || '');
               var splitC = splitPostBodyAndComments(fullOriginal, card.SourceTitle);
               var urlsAll = LH.extractAllUrls(fullOriginal);
-              var pubDateTxt = formatViDateTime(card.PostPublishedAt || '', false);
+              var pubDateTxt = formatViDateTime(card.PostPublishedAt || '', true);
               var capDateTxt = formatViDateTime(card.CapturedAt || card.CreatedAt || card.UpdatedAt || '', true);
               var isBrandNew = Boolean(isToday && !isSeen);
               var aiSummary = cleanSocialPostText(card.CoreSummary3Bullets || '');
@@ -2306,7 +2318,7 @@
               var cleanQuarBody = cleanSocialPostText(it.PostPreview || '');
               var splitQ = splitPostBodyAndComments(cleanQuarBody, it.SourceName || it.AuthorName);
               var urlsQ = LH.extractAllUrls(cleanQuarBody);
-              var pubDateQ = formatViDateTime(it.PostPublishedAt || '', false);
+              var pubDateQ = formatViDateTime(it.PostPublishedAt || '', true);
               var capDateQ = formatViDateTime(it.CapturedAt || '', true);
               var isBrandNewQ = Boolean(isToday && !isSeenQ);
 
@@ -2829,6 +2841,8 @@
             }).catch(function (e) { MOD_01_CORE_UTILS.AppToast.show('Lỗi mở Drive 0E: ' + e.message, 'err'); });
           };
         }
+        var selSortT2 = document.getElementById('tab2SortModeSel');
+        if (selSortT2) selSortT2.onchange = function () { state.sortMode = this.value || 'published_desc'; state.page = 1; render(); };
         var btnRd = document.getElementById('btnTab2RedditScraper');
         if (btnRd) btnRd.onclick = openRedditTopicScraperModal;
         var btnPurge = document.getElementById('btnSocialPurgeTrial');

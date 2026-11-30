@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V4.2.0 Super Brain Full)</title>
+  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V4.3.0 Antigravity Pro)</title>
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -92,7 +92,7 @@
         <div class="vam-top-title-wrap">
           <span class="vam-mobile-brand">⚡ VAM</span>
           <h1 id="vamTopPageTitle" class="vam-top-page-title">Học Tập &amp; Hành Động</h1>
-          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v4.2.0_P3_SUPER_BRAIN_COMPLETE</span>
+          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v4.3.0_ANTIGRAVITY_CRAWL_PRO</span>
           <select id="workspaceSelect" class="ws-select" aria-label="Không gian làm việc">
             <option value="ws_it_mmo_default">Kho: IT &amp; MMO Chính</option>
           </select>
@@ -109,7 +109,7 @@
 
           <!-- MENU TRÀN GON SACH (CHUA CAC NUT HE THONG PHU -> KHONG LAM ROI THANH DINH!) -->
           <div id="vamTopOverflowPop" class="vam-overflow-pop">
-            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V4.2.0 SUPER BRAIN)</div>
+            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V4.3.0 ANTIGRAVITY)</div>
             <button type="button" class="btn" id="btnTopRadar">📡 Mở Social Radar (Tab 2)</button>
             <button type="button" class="btn" id="btnOpenLog">📋 LOG (Hộp Đen) <span class="badge" id="badgeLogErrors" style="margin-left:auto;">0</span></button>
             <button type="button" class="btn" id="btnExport8in1">📦 Export 8-in-1 (Hồ Sơ)</button>
@@ -195,7 +195,7 @@
 
       <!-- Box 3: Tu kiem thu Task 1.2 & Trang thai Giai doan -->
       <div class="drawer-box">
-        <h3>3. Self-Test &amp; Security Gate (Tự Kiểm Thử 56/56 &amp; Bảo Mật V1.0)</h3>
+        <h3>3. Self-Test &amp; Security Gate (Tự Kiểm Thử 60/60 &amp; Bảo Mật V1.0)</h3>
         <p class="muted" style="margin:0 0 8px 0;">
           Chạy bộ kiểm thử tự động kiểm tra: IndexedDB 7 Stores, bảo toàn thẻ [ASSET_START]...[ASSET_END], Auto Key Scrubber che khóa trong Hộp Đen LOG, và bộ lọc chống XSS.
         </p>
@@ -204,7 +204,7 @@
             data-tip-title="Run Smoke Tests (Tổng Kiểm Thử Phase 1 — 6/6 Hạng Mục)"
             data-tip-what="Bộ kiểm thử tự động toàn bộ Xương Sống Phase 1 (runSmokeTests)."
             data-tip-task="Kiểm tra: IndexedDB 7 bảng, [ASSET_START], Auto Key Scrubber, XSS, AI Key Rotation 60s, và Xuất 8-in-1 + GPS Map."
-            data-tip-outcome="Hiện đủ 6/6 dòng [PASS] xác nhận hoàn tất 100% Phase 1 (Tag v0.1-skeleton).">Run Smoke Tests (Kiểm Thử 56/56)</button>
+            data-tip-outcome="Hiện đủ 6/6 dòng [PASS] xác nhận hoàn tất 100% Phase 1 (Tag v0.1-skeleton).">Run Smoke Tests (Kiểm Thử 60/60)</button>
 
           <button type="button" class="btn" id="btnSimulateError"
             data-tip-title="Test Log Scrubber (Thử Lỗi &amp; Bộ Che Khóa)"
@@ -828,9 +828,14 @@
         <article class="card">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
-              <h3 class="card-title">2. Bài Viết Đã Thu (Chuẩn Thứ Tự Facebook #01 -&gt; #15)</h3>
+              <h3 class="card-title">2. Bài Viết Đã Thu (Mới Đăng Nhất -&gt; Cũ Nhất)</h3>
               <span class="muted">Phím tắt duyệt nhanh: <span class="kbd-hint">A</span> = Cứu vào Tab 1 | <span class="kbd-hint">D</span> = Xóa</span>
             </div>
+            <select id="tab2SortModeSel" class="ws-select" style="max-width:175px;font-weight:700;">
+              <option value="published_desc" selected>Sắp: Mới đăng nhất (FB)</option>
+              <option value="captured_desc">Sắp: Mới cào nhất</option>
+              <option value="feed_order">Sắp: Thứ tự #01 -&gt; #15</option>
+            </select>
           </div>
 
           <!-- THANH HUU ICH: AI TOM TAT BAN TIN HOM NAY + 1-CLICK GUI TAT CA LINK GITHUB SANG TAB 3 -->
@@ -2024,6 +2029,7 @@
             <div class="field-row">
               <label class="field-label" for="selTab9TargetStack">Hạ Tầng Đích (Target Stack):</label>
               <select id="selTab9TargetStack" class="select-input">
+                <option value="ANTIGRAVITY_AGENTIC" selected>🚀 Google Antigravity IDE (Agentic — Chuẩn .agent/rules &amp; Tiết Kiệm Quota)</option>
                 <option value="VERCEL_GAS_0D">Web Tĩnh GitHub/Vercel PWA + Backend Google Apps Script &amp; Sheets (0 đồng)</option>
                 <option value="SINGLE_HTML_OFFLINE">Single-File HTML + IndexedDB chạy Offline 100% (0 server)</option>
                 <option value="VERCEL_NEON_PG">Vercel / Cloudflare Pages + Neon Serverless Postgres (Scale-Up lớn)</option>
@@ -2040,13 +2046,21 @@
 
             <button type="button" class="btn btn-primary" id="btnTab9BuildSuperPrompt" style="width:100%;justify-content:center;padding:9px;font-weight:800;">⚡ Sinh Pre-Build Super Prompt Hoàn Hảo</button>
 
-            <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);">
-              <div class="section-label">Xuất File Luật 1-Click Cho AI IDE Ngoài (Tiết Kiệm Quota):</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button type="button" class="btn" id="btnTab9ExportClaudeMd" style="justify-content:center;font-size:11.5px;">Tải CLAUDE.md</button>
-                <button type="button" class="btn" id="btnTab9ExportCursorRules" style="justify-content:center;font-size:11.5px;">Tải .cursorrules</button>
-                <button type="button" class="btn" id="btnTab9ExportAgentsMd" style="justify-content:center;font-size:11.5px;">Tải AGENTS.md</button>
-                <button type="button" class="btn btn-green" id="btnTab9ExportContextPack" style="justify-content:center;font-size:11.5px;">Context Pack (~4KB)</button>
+            <div style="margin-top:10px;">
+              <button type="button" class="btn" id="btnTab9AttachBridgeSources" style="width:100%;justify-content:center;font-size:11.5px;border-color:#7c3aed;color:#6d28d9;font-weight:700;">+ Kéo Repo (Tab 3) / App (Tab 7) / Video (Tab 8) Vào Task</button>
+              <div id="tab9BridgeAttachedList" class="muted" style="font-size:11px;margin-top:4px;"></div>
+            </div>
+
+            <div style="margin-top:12px;padding:10px;background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:8px;">
+              <div class="section-label" style="color:#5b21b6;margin-bottom:6px;">🚀 Google Antigravity IDE Kit (1-Click Tạo Thư Mục .agent/):</div>
+              <button type="button" class="btn btn-primary" id="btnTab9ExportAntigravityBat" style="width:100%;justify-content:center;background:#7c3aed;border-color:#7c3aed;font-weight:800;margin-bottom:6px;">Tải SETUP_ANTIGRAVITY_KIT.bat (Full .agent/ + GEMINI.md)</button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                <button type="button" class="btn" id="btnTab9ExportGeminiMd" style="justify-content:center;font-size:11px;">Tải GEMINI.md</button>
+                <button type="button" class="btn" id="btnTab9ExportTaskSpec" style="justify-content:center;font-size:11px;">Tải TASK_SPEC.md</button>
+                <button type="button" class="btn" id="btnTab9ExportClaudeMd" style="justify-content:center;font-size:11px;">Tải CLAUDE.md</button>
+                <button type="button" class="btn" id="btnTab9ExportCursorRules" style="justify-content:center;font-size:11px;">Tải .cursorrules</button>
+                <button type="button" class="btn" id="btnTab9ExportAgentsMd" style="justify-content:center;font-size:11px;">Tải AGENTS.md</button>
+                <button type="button" class="btn btn-green" id="btnTab9ExportContextPack" style="justify-content:center;font-size:11px;">Context Pack (~4KB)</button>
               </div>
             </div>
           </aside>

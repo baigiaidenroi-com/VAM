@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v4.2.0_P3_SUPER_BRAIN_COMPLETE',
+      BUILD_ID: 'VAM_v4.3.0_ANTIGRAVITY_CRAWL_PRO',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 4,
@@ -547,7 +547,9 @@
           var out = [];
           var seen = {};
           for (var i = 0; i < matches.length; i++) {
-            var clean = matches[i].replace(/[),.;\]\}]+$/, '');
+            var clean = matches[i]
+              .replace(/(?:Like|Thích|Reply|Phản|Share|Chia|Author|Tác|Edited|See|Xem)(?:Like|Reply|Share|more|less|hồi|sẻ|thêm|bớt)*$/i, '')
+              .replace(/[),.;\]\}]+$/, '');
             if (!/^https?:\/\//i.test(clean)) clean = 'https://' + clean;
             if (!includeFbInternal && isFacebookInternalNoiseUrl(clean)) continue;
             var key = clean.toLowerCase().replace(/\/+$/, '');
