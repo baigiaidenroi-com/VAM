@@ -388,7 +388,7 @@
     var APP_LIVING_MANIFEST = {
       projectCode: 'VAM_STUDIO_V1',
       projectName: 'VIBE AGENT & MMO STUDIO',
-      buildId: 'VAM_v4.3.1_TAB_WORKER_PRO',
+      buildId: 'VAM_v4.3.0_ANTIGRAVITY_CRAWL_PRO',
       gitTag: 'v1.0-stable',
       currentPhase: 'UX UPGRADE — HOÀN TẤT 100% CẢ 3 TABS (Tab 1 Split-View + Tab 2 Social Auto + Tab 3 Repo Pro)',
       totalTasks: 17,
