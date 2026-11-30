@@ -4,10 +4,10 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v3.2.5_CLEAN_CMT_DATES_NEW',
+      BUILD_ID: 'VAM_v4.2.0_P3_SUPER_BRAIN_COMPLETE',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
-      IDB_VERSION: 3,
+      IDB_VERSION: 4,
       DEFAULT_WORKSPACE_ID: 'ws_it_mmo_default',
       DEFAULT_OWNER_ID: 'owner_local',
       PAGE_SIZE: 20,
@@ -20,7 +20,8 @@
         tab5_mmo_studio: true,
         tab6_assets_skills: true,
         tab7_ai_app_lab: true,
-        tab8_video_radar: true
+        tab8_video_radar: true,
+        tab9_super_brain: true
       },
       CATEGORIES: [
         { code: 'CAT_01', name: 'CAT_01: Quy Trình Vibe Code & Kiến Trúc Phần Mềm' },
@@ -56,6 +57,7 @@
         { name: 'chat_sessions', keyPath: 'SessionUUID', label: 'Phiên Chat Lab (Tab 4)' },
         { name: 'ai_app_vault', keyPath: 'AppUUID', label: 'Kho AI App & Clone (Tab 7)' },
         { name: 'video_vault', keyPath: 'VideoUUID', label: 'Kho Video Radar (Tab 8)' },
+        { name: 'super_brain_atoms', keyPath: 'AtomUUID', label: 'Hạt Tri Thức Super Brain (Tab 9)' },
         { name: 'app_meta', keyPath: 'MetaKey', label: 'Cấu Hình Nội Bộ' }
       ],
       AI_DEFAULTS: {
@@ -118,7 +120,9 @@
         TAB8_NBLM_BATCH_LOG: 'vam_v1_tab8_nblm_batch_log_json',
         UI_SIDEBAR_COLLAPSED: 'vam_v3_sidebar_collapsed',
         UI_THEME_MODE: 'vam_v3_theme_mode',
-        UI_ECO_MODE: 'vam_v3_eco_mode'
+        UI_ECO_MODE: 'vam_v3_eco_mode',
+        TAB9_BRAIN_META: 'vam_v4_brain_meta_json',
+        TAB9_TOMBSTONES_LOCAL: 'vam_v4_tombstones_local_json'
       }
     };
     /* === MODULE MOD_00_CONFIG END === */
@@ -878,7 +882,7 @@
       }
 
       function syncTwoWayWithSheets() {
-        var syncStores = ['knowledge_cards', 'social_watchlist', 'quarantine_items', 'repo_profiles', 'mmo_and_assets', 'ai_app_vault', 'video_vault'];
+        var syncStores = ['knowledge_cards', 'social_watchlist', 'quarantine_items', 'repo_profiles', 'mmo_and_assets', 'ai_app_vault', 'video_vault', 'super_brain_atoms'];
         var localData = {};
         var jobs = syncStores.map(function (st) {
           return getAll(st, true).then(function (rows) { localData[st] = rows; });
@@ -908,7 +912,7 @@
 
       /* TASK 4.2: Delta Sync 2 chieu — chi dong bo ban ghi moi hon moc LAST_SYNC */
       function syncDeltaWithSheets() {
-        var syncStores = ['knowledge_cards', 'social_watchlist', 'quarantine_items', 'repo_profiles', 'mmo_and_assets', 'ai_app_vault', 'video_vault'];
+        var syncStores = ['knowledge_cards', 'social_watchlist', 'quarantine_items', 'repo_profiles', 'mmo_and_assets', 'ai_app_vault', 'video_vault', 'super_brain_atoms'];
         var lastSync = MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.LAST_SYNC, '');
         var localDelta = {};
         var pushedCount = 0;

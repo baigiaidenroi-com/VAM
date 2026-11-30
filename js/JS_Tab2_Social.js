@@ -346,6 +346,40 @@
       }
 
       /* Tach phan [BINH_LUAN_GIA_TRI] ra khoi than bai de hien thi dep & bam nut "Luu Rieng 1 Binh Luan Hay"! */
+      function parseSavedPostImagesJson(rawJson) {
+        if (!rawJson) return [];
+        try {
+          var arr = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+          return Array.isArray(arr) ? arr.filter(function (x) { return x && (x.thumbUrl || x.driveUrl); }) : [];
+        } catch (e) { return []; }
+      }
+
+      function renderPostImagesStripHtml(rawJson) {
+        var imgs = parseSavedPostImagesJson(rawJson);
+        if (imgs.length === 0) return '';
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+        return '<div class="t2-img-strip">' +
+          imgs.slice(0, 4).map(function (im, idx) {
+            var thumb = esc(im.thumbUrl || im.driveUrl);
+            var full = esc(im.driveUrl || im.thumbUrl);
+            return '<img class="t2-img-thumb" loading="lazy" src="' + thumb + '" data-t2-zoom-img="' + thumb + '" data-t2-drive-img="' + full + '" alt="Ảnh ' + (idx + 1) + '" title="Bấm phóng to ảnh đã lưu trên Google Drive">';
+          }).join('') +
+        '</div>';
+      }
+
+      function recordLocalTombstone(idsArr, hashesArr) {
+        try {
+          var k = MOD_00_CONFIG.STORAGE_KEYS.TAB9_TOMBSTONES_LOCAL;
+          var cur = JSON.parse(MOD_01_CORE_UTILS.safeStorage.get(k, '{"ids":[],"hashes":[]}')) || { ids: [], hashes: [] };
+          var idSet = {}; var hSet = {};
+          (cur.ids || []).forEach(function (x) { if (x) idSet[x] = 1; });
+          (cur.hashes || []).forEach(function (x) { if (x) hSet[x] = 1; });
+          (idsArr || []).forEach(function (x) { if (x) idSet[String(x)] = 1; });
+          (hashesArr || []).forEach(function (x) { if (x) hSet[String(x)] = 1; });
+          MOD_01_CORE_UTILS.safeStorage.set(k, JSON.stringify({ ids: Object.keys(idSet).slice(-5000), hashes: Object.keys(hSet).slice(-5000) }));
+        } catch (e) {}
+      }
+
       function formatViDateTime(isoStr, includeTime) {
         var s = String(isoStr || '').trim();
         if (!s) return '';
@@ -1031,6 +1065,7 @@
                   FeedOrder: Number(orig.FeedOrder || 0),
                   ArchiveUrl: orig.ArchiveUrl || '',
                   PostPublishedAt: orig.PostPublishedAt || '',
+                  ImageDriveUrlsJson: orig.ImageDriveUrlsJson || '',
                   CapturedAt: orig.CapturedAt || MOD_01_CORE_UTILS.nowIso()
                 });
                 orig.ReviewStatus = 'APPROVED';
@@ -1228,16 +1263,20 @@
         Promise.all([
           MOD_02_STORAGE_ADAPTER.hardDelete('quarantine_items', item.ItemUUID),
           MOD_02_STORAGE_ADAPTER.hardDeleteMany('knowledge_cards', matchingCardIds),
+          (typeof MOD_16_SUPER_BRAIN !== 'undefined' && MOD_16_SUPER_BRAIN.purgeAtomsBySourceRef ? MOD_16_SUPER_BRAIN.purgeAtomsBySourceRef([item.ItemUUID].concat(matchingCardIds), postUrl) : Promise.resolve(0)),
           MOD_02_STORAGE_ADAPTER.callGasBackend({
             action: 'hardDeleteSocialPost',
             itemUuid: item.ItemUUID,
             cardUuid: matchingCardIds[0] || '',
             postUrl: postUrl,
             contentHash: cHash,
-            archiveUrl: archUrl
+            archiveUrl: archUrl,
+            imageDriveUrls: parseSavedPostImagesJson(item.ImageDriveUrlsJson),
+            keepTombstone: true
           }).catch(function () { return { ok: false }; })
         ]).then(function (res) {
-          var srv = res[2] || {};
+          recordLocalTombstone([item.ItemUUID], [cHash]);
+          var srv = res[3] || {};
           MOD_01_CORE_UTILS.AppToast.show(
             'ĐÃ XÓA SẠCH BÀI VIẾT khỏi App, Cache, Sheets' + (srv.trashedDriveFiles > 0 ? (' & ' + srv.trashedDriveFiles + ' file Drive 0E') : ' & Drive') + '!',
             'ok'
@@ -1265,16 +1304,20 @@
         Promise.all([
           MOD_02_STORAGE_ADAPTER.hardDelete('knowledge_cards', card.CardUUID),
           MOD_02_STORAGE_ADAPTER.hardDeleteMany('quarantine_items', matchingQIds),
+          (typeof MOD_16_SUPER_BRAIN !== 'undefined' && MOD_16_SUPER_BRAIN.purgeAtomsBySourceRef ? MOD_16_SUPER_BRAIN.purgeAtomsBySourceRef([card.CardUUID].concat(matchingQIds), postUrl) : Promise.resolve(0)),
           MOD_02_STORAGE_ADAPTER.callGasBackend({
             action: 'hardDeleteSocialPost',
             cardUuid: card.CardUUID,
             itemUuid: matchingQIds[0] || '',
             postUrl: postUrl,
             contentHash: cHash,
-            archiveUrl: archUrl
+            archiveUrl: archUrl,
+            imageDriveUrls: parseSavedPostImagesJson(card.ImageDriveUrlsJson),
+            keepTombstone: true
           }).catch(function () { return { ok: false }; })
         ]).then(function (res) {
-          var srv = res[2] || {};
+          recordLocalTombstone([card.CardUUID].concat(matchingQIds), [cHash]);
+          var srv = res[3] || {};
           MOD_01_CORE_UTILS.AppToast.show(
             'ĐÃ XÓA SẠCH BÀI ĐÃ DUYỆT khỏi Tab 1, Tab 2, Cache, Sheets' + (srv.trashedDriveFiles > 0 ? (' & ' + srv.trashedDriveFiles + ' file Drive 0E') : ' & Drive') + '!',
             'ok'
@@ -2244,6 +2287,7 @@
                   LH.renderQuickLinkStripHtml(urlsAll, card.SourceTitle) +
                   (showAiStrip ? ('<div class="t2-ai-summary-strip"><strong>Tóm tắt AI:</strong> ' + esc(aiSummary) + '</div>') : '') +
                   '<div class="quar-preview" style="max-height:220px;">' + LH.renderInlineHighlightedHtml(splitC.mainBody) + '</div>' +
+                  renderPostImagesStripHtml(card.ImageDriveUrlsJson) +
                   cmtBoxHtml +
                   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
                     '<button type="button" class="btn btn-primary" data-jump-t1="' + esc(card.CardUUID) + '">Mở Trong Tab 1</button>' +
@@ -2303,6 +2347,7 @@
                     '<span class="muted">Lý do: ' + esc(it.FilterReason || 'Chờ lọc') + '</span>' +
                   '</div>' +
                   '<div class="quar-preview" style="max-height:220px;">' + LH.renderInlineHighlightedHtml(splitQ.mainBody) + '</div>' +
+                  renderPostImagesStripHtml(it.ImageDriveUrlsJson) +
                   cmtBoxQ +
                   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
                     (hasTools ? '<button type="button" class="btn btn-primary" data-q-repo="' + i + '">Mổ Repo (Tab 3)</button>' : '') +
@@ -2349,6 +2394,22 @@
         }
 
         // Bind 1-Click mini [Mổ Tab 3] & [Clone Drive] on 5-color Link Pills
+        var imgZooms = qBox.querySelectorAll('[data-t2-zoom-img]');
+        for (var iz = 0; iz < imgZooms.length; iz++) {
+          imgZooms[iz].onclick = function (ev) {
+            ev.stopPropagation();
+            var srcThumb = this.getAttribute('data-t2-zoom-img') || '';
+            var srcDrive = this.getAttribute('data-t2-drive-img') || srcThumb;
+            MOD_01_CORE_UTILS.AppModal.open({
+              title: 'Xem Ảnh Bài Viết (Đã Lưu Vĩnh Viễn Trên Google Drive)',
+              bodyHtml: '<div style="text-align:center;"><img src="' + MOD_01_CORE_UTILS.escapeHtmlSafe(srcThumb) + '" style="max-width:100%;max-height:68vh;border-radius:8px;border:1px solid #cbd5e1;"></div>',
+              buttons: [
+                { label: 'Mở Ảnh Gốc Trên Drive ↗', cls: 'btn btn-primary', onClick: function () { window.open(srcDrive, '_blank', 'noopener'); } },
+                { label: 'Đóng', cls: 'btn', onClick: function () { MOD_01_CORE_UTILS.AppModal.close(); } }
+              ]
+            });
+          };
+        }
         var copyAllLinkBtns = qBox.querySelectorAll('[data-hl-copy-all]');
         for (var ca = 0; ca < copyAllLinkBtns.length; ca++) {
           copyAllLinkBtns[ca].onclick = function (ev) {

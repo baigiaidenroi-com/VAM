@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V3.2.5 Web/PWA)</title>
+  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V4.2.0 Super Brain Full)</title>
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -56,7 +56,11 @@
           <span id="tab7PendingAppBadge" class="tab-nav-red-badge">0</span>
         </button>
 
-        <div class="vam-sb-group-lbl">III. Học &amp; Vũ Khí</div>
+        <div class="vam-sb-group-lbl">III. Bộ Não &amp; Học Tập</div>
+        <button type="button" class="tab-btn vam-sb-item" data-tab="tab9">
+          <span class="vam-sb-ic">🧠</span><span class="vam-sb-text">Super Brain</span>
+          <span id="tab9NewAtomsBadge" class="badge vam-sb-badge-txt" style="font-size:10px;padding:1px 6px;background:#7c3aed;color:#fff;display:none;">0</span>
+        </button>
         <button type="button" class="tab-btn vam-sb-item active" data-tab="tab1">
           <span class="vam-sb-ic">📚</span><span class="vam-sb-text">Học Tập</span>
         </button>
@@ -88,7 +92,7 @@
         <div class="vam-top-title-wrap">
           <span class="vam-mobile-brand">⚡ VAM</span>
           <h1 id="vamTopPageTitle" class="vam-top-page-title">Học Tập &amp; Hành Động</h1>
-          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v3.2.5_CLEAN_CMT_DATES_NEW</span>
+          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v4.2.0_P3_SUPER_BRAIN_COMPLETE</span>
           <select id="workspaceSelect" class="ws-select" aria-label="Không gian làm việc">
             <option value="ws_it_mmo_default">Kho: IT &amp; MMO Chính</option>
           </select>
@@ -105,7 +109,7 @@
 
           <!-- MENU TRÀN GON SACH (CHUA CAC NUT HE THONG PHU -> KHONG LAM ROI THANH DINH!) -->
           <div id="vamTopOverflowPop" class="vam-overflow-pop">
-            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V3.2.5 VERCEL PWA)</div>
+            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V4.2.0 SUPER BRAIN)</div>
             <button type="button" class="btn" id="btnTopRadar">📡 Mở Social Radar (Tab 2)</button>
             <button type="button" class="btn" id="btnOpenLog">📋 LOG (Hộp Đen) <span class="badge" id="badgeLogErrors" style="margin-left:auto;">0</span></button>
             <button type="button" class="btn" id="btnExport8in1">📦 Export 8-in-1 (Hồ Sơ)</button>
@@ -191,7 +195,7 @@
 
       <!-- Box 3: Tu kiem thu Task 1.2 & Trang thai Giai doan -->
       <div class="drawer-box">
-        <h3>3. Self-Test &amp; Security Gate (Tự Kiểm Thử 47/47 &amp; Bảo Mật V1.0)</h3>
+        <h3>3. Self-Test &amp; Security Gate (Tự Kiểm Thử 56/56 &amp; Bảo Mật V1.0)</h3>
         <p class="muted" style="margin:0 0 8px 0;">
           Chạy bộ kiểm thử tự động kiểm tra: IndexedDB 7 Stores, bảo toàn thẻ [ASSET_START]...[ASSET_END], Auto Key Scrubber che khóa trong Hộp Đen LOG, và bộ lọc chống XSS.
         </p>
@@ -200,7 +204,7 @@
             data-tip-title="Run Smoke Tests (Tổng Kiểm Thử Phase 1 — 6/6 Hạng Mục)"
             data-tip-what="Bộ kiểm thử tự động toàn bộ Xương Sống Phase 1 (runSmokeTests)."
             data-tip-task="Kiểm tra: IndexedDB 7 bảng, [ASSET_START], Auto Key Scrubber, XSS, AI Key Rotation 60s, và Xuất 8-in-1 + GPS Map."
-            data-tip-outcome="Hiện đủ 6/6 dòng [PASS] xác nhận hoàn tất 100% Phase 1 (Tag v0.1-skeleton).">Run Smoke Tests (Kiểm Thử 47/47)</button>
+            data-tip-outcome="Hiện đủ 6/6 dòng [PASS] xác nhận hoàn tất 100% Phase 1 (Tag v0.1-skeleton).">Run Smoke Tests (Kiểm Thử 56/56)</button>
 
           <button type="button" class="btn" id="btnSimulateError"
             data-tip-title="Test Log Scrubber (Thử Lỗi &amp; Bộ Che Khóa)"
@@ -1902,6 +1906,283 @@
         </article>
       </div>
     </section>
+
+    <!-- TAB 9: SUPER BRAIN V4.1.0 PHASE 2 (KHO HAT + QUY TRINH VIBE CODE A-Z CHUAN NGUON + RED DIFF + PRE-BUILD SUPER PROMPT) -->
+    <section id="tab9" class="tab-panel">
+      <div class="ux-hero-bar">
+        <div>
+          <h2 style="margin:0 0 6px 0;font-size:16px;">🧠 SUPER BRAIN — Bộ Não Sống, Quy Trình Vibe Code A–Z &amp; Super Prompt</h2>
+          <div class="ux-kpi-inline">
+            <span class="ux-kpi-chip">Tổng Nguồn: <strong id="tab9StatSources">0</strong></span>
+            <span class="ux-kpi-chip" style="color:var(--primary);">Hạt Tri Thức: <strong id="tab9StatAtoms">0</strong></span>
+            <span class="ux-kpi-chip" style="color:var(--green);">AI Chưng Cất: <strong id="tab9StatAiDone">0</strong></span>
+            <span class="ux-kpi-chip" style="color:#d97706;">Chưa Nạp: <strong id="tab9StatPending">0</strong></span>
+            <span class="ux-kpi-chip" style="color:var(--red);">Bia Mộ: <strong id="tab9StatTombstones">0</strong></span>
+            <span class="ux-kpi-chip" style="color:#7c3aed;">SOP Ver: <strong id="tab9StatSopVer">Chưa tạo</strong></span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-primary" id="btnTab9SyncAllSources" style="padding:7px 11px;font-size:12px;font-weight:800;">Quét &amp; Nạp Nguồn (0đ)</button>
+          <button type="button" class="btn btn-green" id="btnTab9AiDistill" style="padding:7px 11px;font-size:12px;font-weight:700;">Chưng Cất AI (5 nguồn)</button>
+          <button type="button" class="btn" id="btnTab9SweepBrain" style="padding:7px 10px;font-size:12px;">Tổng Vệ Sinh</button>
+          <button type="button" class="btn" id="btnTab9BackupBrain" style="padding:7px 10px;font-size:12px;">Backup (.JSON)</button>
+        </div>
+      </div>
+
+      <!-- DAI NHAC CAP NHAT THONG MINH KHI CO KIEN THUC MOI / DA XOA KE TU BAN SOP TRUOC! -->
+      <div id="tab9SopAlertBanner" class="t9-sop-alert">
+        <div id="tab9SopAlertText"><strong>🔔 Super Brain có kiến thức mới!</strong></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnTab9AlertRebuildAi" style="background:#dc2626;border-color:#dc2626;font-weight:800;padding:6px 12px;font-size:12px;">Tạo Lại Quy Trình (AI + Chữ Đỏ Diff)</button>
+          <button type="button" class="btn" id="btnTab9AlertRebuild0d" style="padding:6px 10px;font-size:12px;">Cập Nhật Nhanh (0đ)</button>
+        </div>
+      </div>
+
+      <!-- 3 NGAN CHUC NANG CHINH CUA SUPER BRAIN (LAZY-RENDER — 0 LAG RAM!) -->
+      <div class="subtab-bar" style="margin-top:0;margin-bottom:11px;">
+        <button type="button" class="subtab-btn active" id="btnTab9ModeAtoms" data-t9-mode="atoms">1. Kho Hạt Tri Thức (<span id="tab9TabAtomsCnt">0</span>)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeSop" data-t9-mode="sop">2. Quy Trình Vibe Code A–Z (Sống &amp; Chữ Đỏ Diff)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModePrompt" data-t9-mode="prompt">3. Pre-Build Super Prompt &amp; File Luật AI IDE</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeAiLab" data-t9-mode="ailab">4. Hỏi Đáp RAG, 4 Trợ Lý AI &amp; Vision Đọc Ảnh</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeExport" data-t9-mode="export">5. Xuất Cẩm Nang, NotebookLM &amp; Scale-Up Neon</button>
+      </div>
+
+      <!-- NGAN 1: KHO HAT TRI THUC (PHASE 1) -->
+      <div id="tab9PaneAtoms">
+        <div class="card" style="margin-bottom:10px;">
+          <div id="tab9PillarBar" class="t9-pillar-bar"></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+            <input id="tab9SearchInput" type="search" class="text-input" style="flex:1;min-width:210px;" placeholder="Tìm Hạt Tri Thức theo từ khóa, mã nguồn [FB-xxxx], công cụ, lỗi cấm kỵ...">
+            <select id="tab9SrcKindFilterSel" class="ws-select" style="max-width:145px;">
+              <option value="ALL">Mọi nguồn</option>
+              <option value="FACEBOOK">Facebook</option>
+              <option value="REDDIT">Reddit</option>
+              <option value="VIDEO">Video (Tab 8)</option>
+              <option value="GITHUB">GitHub (Tab 3)</option>
+              <option value="AI_APP">AI App (Tab 7)</option>
+              <option value="BOOK">Sách / PDF (Tab 1)</option>
+            </select>
+            <select id="tab9TypeFilterSel" class="ws-select" style="max-width:145px;">
+              <option value="ALL">Mọi loại hạt</option>
+              <option value="RULE">Quy Tắc</option>
+              <option value="TOOL">Công Cụ / Repo</option>
+              <option value="ANTIPATTERN">⚠ Lỗi Cấm Kỵ</option>
+              <option value="PROMPT">Prompt / Skill</option>
+            </select>
+            <span id="tab9BrainStatus" class="muted" style="font-size:11.5px;">Bấm vào bất kỳ mã [FB-xxxx] / [VD-xxxx] / [GH-xxxx] nào để mở ngay bài gốc &amp; ảnh gốc!</span>
+          </div>
+        </div>
+
+        <div id="tab9AtomsContainer"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+          <button type="button" class="btn" id="btnTab9Prev">Trang trước</button>
+          <span class="muted" id="tab9PageInfo">Trang 1/1</span>
+          <button type="button" class="btn" id="btnTab9Next">Trang sau</button>
+        </div>
+      </div>
+
+      <!-- NGAN 2: QUY TRINH VIBE CODE A-Z SONG (CHUAN 100% NGUON SUPER BRAIN + SEMANTIC RED DIFF!) -->
+      <div id="tab9PaneSop" style="display:none;">
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-primary" id="btnTab9GenSopAi" style="font-weight:800;">⚡ Tổng Hợp Quy Trình AI (7 Chặng + Chữ Đỏ Diff)</button>
+              <button type="button" class="btn btn-green" id="btnTab9GenSop0d">Tổng Hợp Nhanh (0đ)</button>
+              <button type="button" class="btn" id="btnTab9CompareSopVers">Đối Chiếu Bản Cũ vs Mới</button>
+              <button type="button" class="btn" id="btnTab9MarkSopReviewed" style="color:#047857;font-weight:700;">✓ Chốt Đã Đọc &amp; Lưu Drive 0I</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:12px;font-weight:700;color:#dc2626;cursor:pointer;">
+                <input type="checkbox" id="chkTab9OnlyRedDiff"> Chỉ hiện điểm MỚI / SỬA (Chữ Đỏ)
+              </label>
+              <select id="selTab9SopVersion" class="ws-select" style="max-width:170px;"></select>
+            </div>
+          </div>
+          <div id="tab9SopCoverageBar" class="t9-coverage-grid"></div>
+          <div id="tab9SopStatusLine" class="muted" style="font-size:12px;">Mọi quy tắc dưới đây đều khóa chặt 100% theo dữ liệu Super Brain — bấm mã [FB-xxxx] / [VD-xxxx] / [GH-xxxx] ngay bên cạnh để mở nguồn gốc!</div>
+        </div>
+
+        <div id="tab9SopViewerContainer"></div>
+      </div>
+
+      <!-- NGAN 3: TRINH SINH PRE-BUILD SUPER PROMPT & FILE LUAT AI IDE (CLAUDE.md / .cursorrules / AGENTS.md) -->
+      <div id="tab9PanePrompt" style="display:none;">
+        <div class="split-2col">
+          <aside class="card">
+            <h3 class="card-title" style="margin-top:0;">Thiết Lập Dự Án Trước Khi Vibe Code</h3>
+            <p class="muted" style="font-size:12px;margin-top:0;">Điền 2 dòng mô tả App sắp làm -> hệ thống tự bơm toàn bộ **Quy Trình 7 Chặng + Kho Lỗi Cấm Kỵ + 10 Luật UX/UI PC/Mobile** từ bản Super Brain mới nhất thành 1 Super Prompt hoàn hảo!</p>
+
+            <div class="field-row">
+              <label class="field-label" for="inpTab9AppName">Tên App / Dự Án Sắp Vibe Code:</label>
+              <input id="inpTab9AppName" type="text" class="text-input" placeholder="VD: App Luyện Nghe & Flashcard Toán EMI Lớp 7">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="inpTab9AppGoal">Mô tả chức năng cốt lõi &amp; Đối tượng sử dụng (2–3 dòng):</label>
+              <textarea id="inpTab9AppGoal" class="text-area" rows="4" placeholder="VD: Giúp giáo viên/học sinh luyện từ vựng & câu giảng Toán bằng Tiếng Anh, có nút phát âm, mini-quiz, theo dõi tiến độ, giao diện tối giản cho người non-tech..."></textarea>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="selTab9TargetStack">Hạ Tầng Đích (Target Stack):</label>
+              <select id="selTab9TargetStack" class="select-input">
+                <option value="VERCEL_GAS_0D">Web Tĩnh GitHub/Vercel PWA + Backend Google Apps Script &amp; Sheets (0 đồng)</option>
+                <option value="SINGLE_HTML_OFFLINE">Single-File HTML + IndexedDB chạy Offline 100% (0 server)</option>
+                <option value="VERCEL_NEON_PG">Vercel / Cloudflare Pages + Neon Serverless Postgres (Scale-Up lớn)</option>
+                <option value="PYTHON_WIN_TOOL">Công cụ Windows cục bộ (Python + .BAT 1-Click cho máy RAM nhẹ)</option>
+              </select>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:5px;margin:10px 0;font-size:12px;">
+              <label style="cursor:pointer;"><input type="checkbox" id="chkTab9IncSop" checked> Nhúng Quy Trình 7 Chặng mới nhất từ Super Brain (kèm mã nguồn)</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="chkTab9IncAnti" checked> Nhúng Kho Luật Cấm Kỵ (Anti-Patterns) chống lặp lỗi cũ</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="chkTab9IncUx" checked> Nhúng 10 Luật UX/UI Non-Tech (PC Sidebar + Mobile 0 mất cạnh)</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="chkTab9IncSafety" checked> Nhúng Khóa An Toàn (0 Hardcode Key, 0 Lỗi Cú Pháp, Chia Phase)</label>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="btnTab9BuildSuperPrompt" style="width:100%;justify-content:center;padding:9px;font-weight:800;">⚡ Sinh Pre-Build Super Prompt Hoàn Hảo</button>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);">
+              <div class="section-label">Xuất File Luật 1-Click Cho AI IDE Ngoài (Tiết Kiệm Quota):</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <button type="button" class="btn" id="btnTab9ExportClaudeMd" style="justify-content:center;font-size:11.5px;">Tải CLAUDE.md</button>
+                <button type="button" class="btn" id="btnTab9ExportCursorRules" style="justify-content:center;font-size:11.5px;">Tải .cursorrules</button>
+                <button type="button" class="btn" id="btnTab9ExportAgentsMd" style="justify-content:center;font-size:11.5px;">Tải AGENTS.md</button>
+                <button type="button" class="btn btn-green" id="btnTab9ExportContextPack" style="justify-content:center;font-size:11.5px;">Context Pack (~4KB)</button>
+              </div>
+            </div>
+          </aside>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Pre-Build Super Prompt Sẵn Sàng Dán Chạy Ngay</h3>
+                <span class="muted" id="tab9PromptMetaInfo">Dán vào đầu phiên chat Gemini Pro / Cursor / Antigravity / Codex trước khi viết 1 dòng code!</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btnTab9CopySuperPrompt">Copy 1-Click</button>
+                <button type="button" class="btn btn-green" id="btnTab9OpenGeminiPrompt">Copy &amp; Mở Gemini ↗</button>
+                <button type="button" class="btn" id="btnTab9SavePromptTab6">Lưu Tab 6</button>
+              </div>
+            </div>
+            <textarea id="tab9SuperPromptOutput" class="text-area" rows="22" style="font-family:var(--font-mono);font-size:12px;line-height:1.55;" placeholder="Bấm nút '⚡ Sinh Pre-Build Super Prompt Hoàn Hảo' bên trái để tạo bộ lệnh chuẩn từ Super Brain..."></textarea>
+          </article>
+        </div>
+      </div>
+
+      <!-- NGAN 4: HOI DAP MINI-RAG 0D + 4 TRO LY AI VIBE CODE + GEMINI VISION DOC ANH + RADAR MAU THUAN -->
+      <div id="tab9PaneAiLab" style="display:none;">
+        <div class="split-2col">
+          <article class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <h3 class="card-title">Hỏi Đáp Trực Tiếp Với Super Brain &amp; 4 Trợ Lý AI Vibe Code</h3>
+                <span class="muted">Lọc tức thì Top 25 Hạt Tri Thức khớp nhất trên IndexedDB (&lt;30ms) -&gt; AI trả lời kèm mã <strong>[FB-xxxx] / [VD-xxxx]</strong> bấm mở nguồn gốc!</span>
+              </div>
+            </div>
+
+            <div id="tab9AiModeBar" class="t9-ai-mode-bar">
+              <button type="button" class="t9-ai-mode-pill active" data-t9-aimode="RAG">💬 Ask My Brain (Mini-RAG)</button>
+              <button type="button" class="t9-ai-mode-pill" data-t9-aimode="CRITIC">🔍 Pre-Flight Critic (Phản Biện)</button>
+              <button type="button" class="t9-ai-mode-pill" data-t9-aimode="PLANNER">🗂 Auto Phase Planner (Chẻ Phase)</button>
+              <button type="button" class="t9-ai-mode-pill" data-t9-aimode="BUGDOC">🩺 Bug Doctor (Bác Sĩ Gỡ Lỗi)</button>
+            </div>
+
+            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px;">
+              <textarea id="inpTab9AiQuery" class="text-area" rows="3" style="flex:1;min-width:220px;" placeholder="Hỏi bất cứ điều gì về Vibe Code, kiến trúc, dán ý tưởng App mới cần phản biện, hoặc dán dòng lỗi Console cần sửa... (Ctrl+Enter để gửi)"></textarea>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+              <button type="button" class="btn btn-primary" id="btnTab9RunAiAssistant" style="font-weight:800;">⚡ Hỏi Super Brain Ngay</button>
+              <button type="button" class="btn" id="btnTab9CopyAiAnswer">Copy Câu Trả Lời</button>
+              <button type="button" class="btn btn-green" id="btnTab9SaveAiAnswerTab1">Lưu Thành Thẻ Tab 1</button>
+              <span id="tab9AiLabStatus" class="muted" style="font-size:11.5px;margin-left:auto;">Sẵn sàng tra cứu Super Brain.</span>
+            </div>
+
+            <div id="tab9AiAnswerBox" class="t9-rag-answer"><span class="muted">Câu trả lời có đính kèm mã nguồn bấm được <strong>[FB-xxxx] ↗</strong> sẽ hiển thị tại đây...</span></div>
+          </article>
+
+          <aside style="display:flex;flex-direction:column;gap:10px;">
+            <!-- GEMINI VISION DOC SO DO TRONG ANH -> CHUNG CAT THANH HAT TRI THUC -->
+            <div class="card">
+              <h3 class="card-title" style="margin-top:0;">👁 Gemini Vision — Đọc Sơ Đồ Trong Ảnh</h3>
+              <p class="muted" style="font-size:12px;margin-top:0;">Chọn ảnh sơ đồ kiến trúc từ máy (hoặc chọn ảnh đã tải lên Drive từ bài FB) -&gt; Gemini Vision đọc chữ, luồng &amp; bảng so sánh rồi nạp thẳng thành Hạt Tri Thức vào Super Brain!</p>
+              <div class="field-row">
+                <label class="field-label">Chọn ảnh từ bài Facebook đã lưu Drive:</label>
+                <select id="selTab9DriveVisionImg" class="select-input">
+                  <option value="">-- Đang quét ảnh bài viết Drive --</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label">Hoặc tải ảnh sơ đồ trực tiếp từ máy tính / điện thoại:</label>
+                <input id="inpTab9VisionFile" type="file" accept="image/*" class="text-input">
+              </div>
+              <button type="button" class="btn btn-primary" id="btnTab9RunVisionExtract" style="width:100%;justify-content:center;font-weight:800;">👁 Đọc Ảnh &amp; Nạp Vào Super Brain</button>
+              <div id="tab9VisionStatus" class="muted" style="font-size:11.5px;margin-top:6px;">Hỗ trợ JPG, PNG, WebP (&lt;4MB).</div>
+            </div>
+
+            <!-- RADAR DONG THUAN & SOI MAU THUAN KIEN THUC -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:6px;">
+                <h3 class="card-title" style="margin:0;">⚖ Đồng Thuận &amp; Mâu Thuẫn</h3>
+                <button type="button" class="btn" id="btnTab9RunConflictAudit" style="padding:4px 8px;font-size:11px;">AI Soi Mâu Thuẫn</button>
+              </div>
+              <div id="tab9ConsensusList" style="max-height:220px;overflow-y:auto;"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- NGAN 5: XUAT CAM NANG SONG .HTML + GOI NOTEBOOKLM + BOM TAB 5/6 + SCALE-UP NEON PGVECTOR -->
+      <div id="tab9PaneExport" style="display:none;">
+        <div class="t9-export-grid">
+          <div class="t9-export-card">
+            <h3 class="card-title" style="margin:0;">📘 1. Xuất Cẩm Nang Sống (.HTML Offline / In A4)</h3>
+            <p class="muted" style="font-size:12px;margin:0;">Đóng gói Quy Trình A–Z + Kho Hạt Tri Thức thành 1 trang web tĩnh có thanh tìm kiếm offline và link nguồn bấm được — đọc trên điện thoại hoặc in A4.</p>
+            <select id="selTab9PlaybookPillar" class="select-input">
+              <option value="ALL">Toàn bộ 7 Chặng Vibe Code</option>
+              <option value="P1_IDEA">Chỉ Chặng 1: Ý Tưởng &amp; Phạm Vi</option>
+              <option value="P2_ARCH_DB">Chỉ Chặng 2: Kiến Trúc &amp; Database</option>
+              <option value="P3_UX_UI">Chỉ Chặng 3: UX/UI PC &amp; Mobile</option>
+              <option value="P4_MODULES">Chỉ Chặng 4: Chia File &amp; Module</option>
+              <option value="P5_PROMPT">Chỉ Chặng 5: Prompt &amp; Điều Phối AI</option>
+              <option value="P6_QA_SEC">Chỉ Chặng 6: Test, Bảo Mật &amp; Gỡ Lỗi</option>
+              <option value="P7_DEPLOY">Chỉ Chặng 7: Deploy, RAM &amp; Scale-Up</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnTab9ExportPlaybookHtml" style="margin-top:auto;justify-content:center;">Tải Cẩm Nang Sống (.HTML)</button>
+          </div>
+
+          <div class="t9-export-card">
+            <h3 class="card-title" style="margin:0;">🎙 2. Gói Siêu Sạch Nạp NotebookLM (.md)</h3>
+            <p class="muted" style="font-size:12px;margin:0;">Gom sạch Quy Trình + toàn bộ Hạt Tri Thức (đã khử 100% rác) thành 1 file Markdown chuẩn để nạp vào NotebookLM tạo Audio Podcast nghe rảnh tay &amp; Mindmap.</p>
+            <div style="display:flex;gap:6px;margin-top:auto;">
+              <button type="button" class="btn btn-green" id="btnTab9ExportNblmMd" style="flex:1;justify-content:center;">Tải Gói .MD</button>
+              <button type="button" class="btn" id="btnTab9CopyNblmMd" style="justify-content:center;">Copy + Mở NBLM ↗</button>
+            </div>
+          </div>
+
+          <div class="t9-export-card">
+            <h3 class="card-title" style="margin:0;">🚀 3. Bơm Tri Thức Sang Tab 5 &amp; Tab 6</h3>
+            <p class="muted" style="font-size:12px;margin:0;">Tái sử dụng ngay: đẩy các Hạt Prompt/Skill sang <strong>Kho Vũ Khí (Tab 6)</strong> hoặc bơm Top 10 quy tắc cốt lõi vào dự án đang chạy ở <strong>Xưởng MMO (Tab 5)</strong>.</p>
+            <div style="display:flex;gap:6px;margin-top:auto;">
+              <button type="button" class="btn btn-primary" id="btnTab9PumpTab5" style="flex:1;justify-content:center;">Bơm -&gt; Tab 5 MMO</button>
+              <button type="button" class="btn" id="btnTab9PumpTab6" style="flex:1;justify-content:center;">Đẩy -&gt; Tab 6 Vũ Khí</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🗄 4. Đường Băng Scale-Up 10.000+ Nguồn — SQL Neon Serverless Postgres + pgvector</h3>
+              <span class="muted">Khi kho vượt 5.000+ nguồn, dán lệnh SQL này vào Neon Console để bật tìm kiếm ngữ nghĩa Vector (768 chiều Gemini Embedding) mà giữ nguyên 100% cấu trúc Super Brain.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnTab9CopyNeonBrainSql">Copy SQL</button>
+              <button type="button" class="btn btn-green" id="btnTab9DlNeonBrainSql">Tải File .SQL</button>
+            </div>
+          </div>
+          <pre id="tab9NeonBrainSqlBox" class="code-box" style="max-height:230px;font-size:11.5px;margin:0;"></pre>
+        </div>
+      </div>
+    </section>
 </main>
 
     </div>
@@ -1941,6 +2222,7 @@
   <script src="js/JS_Tab4_5_6.js" defer></script>
   <script src="js/JS_Tab7_AI_App.js" defer></script>
   <script src="js/JS_Tab8_Video_Radar.js" defer></script>
+  <script src="js/JS_Tab9_SuperBrain.js" defer></script>
   <script src="js/JS_System_Boot.js" defer></script>
 </body>
 </html>

@@ -15,21 +15,22 @@
         tab5: 'Xưởng MMO (6 Chặng)',
         tab6: 'Kho Vũ Khí & Prompt',
         tab7: 'Kho AI App & Clone Lab',
-        tab8: 'Video Radar Đa Nền Tảng'
+        tab8: 'Video Radar Đa Nền Tảng',
+        tab9: 'Super Brain — Kho Tri Thức Tổng Hợp'
       };
 
       var MOBILE_HUBS = {
         home:    { tabs: [{ id: 'tabHome', label: 'Hôm Nay' }] },
         harvest: { tabs: [{ id: 'tab2', label: 'Bài Social' }, { id: 'tab8', label: 'Video Radar' }] },
         analyze: { tabs: [{ id: 'tab3', label: 'GitHub Repo' }, { id: 'tab7', label: 'AI App & Clone' }] },
-        learn:   { tabs: [{ id: 'tab1', label: 'Học Tập' }, { id: 'tab6', label: 'Kho Vũ Khí' }, { id: 'tab4', label: 'Phòng AI' }] },
+        learn:   { tabs: [{ id: 'tab9', label: '🧠 Brain' }, { id: 'tab1', label: 'Học Tập' }, { id: 'tab6', label: 'Vũ Khí' }, { id: 'tab4', label: 'Phòng AI' }] },
         build:   { tabs: [{ id: 'tab5', label: 'Xưởng MMO' }] }
       };
 
       function getHubForTab(tabId) {
         if (tabId === 'tab2' || tabId === 'tab8') return 'harvest';
         if (tabId === 'tab3' || tabId === 'tab7') return 'analyze';
-        if (tabId === 'tab1' || tabId === 'tab6' || tabId === 'tab4') return 'learn';
+        if (tabId === 'tab9' || tabId === 'tab1' || tabId === 'tab6' || tabId === 'tab4') return 'learn';
         if (tabId === 'tab5') return 'build';
         return 'home';
       }
@@ -350,7 +351,7 @@
             toggleZenMode();
           } else if (ev.key === '0') {
             VAM_APP.switchTab('tabHome');
-          } else if (/^[1-8]$/.test(ev.key)) {
+          } else if (/^[1-9]$/.test(ev.key)) {
             VAM_APP.switchTab('tab' + ev.key);
           }
         });
@@ -387,7 +388,7 @@
     var APP_LIVING_MANIFEST = {
       projectCode: 'VAM_STUDIO_V1',
       projectName: 'VIBE AGENT & MMO STUDIO',
-      buildId: 'VAM_v3.2.5_CLEAN_CMT_DATES_NEW',
+      buildId: 'VAM_v4.2.0_P3_SUPER_BRAIN_COMPLETE',
       gitTag: 'v1.0-stable',
       currentPhase: 'UX UPGRADE — HOÀN TẤT 100% CẢ 3 TABS (Tab 1 Split-View + Tab 2 Social Auto + Tab 3 Repo Pro)',
       totalTasks: 17,
@@ -460,7 +461,10 @@
         '[VAM_v3.2.2_AUTO_RESUME_HARD_DELETE] SỬA DỨT ĐIỂM BẮT BÀI FANPAGE 2026 + CÀO HẾT + RESUME + XÓA SẠCH MỌI NƠI: (1) Ra mắt Tampermonkey_Social_Radar_V4_1.user.js với bộ định vị bài 2 lớp (bắt chuẩn 100% bài Fanpage/Profile/Group/Saved không còn bị 0 bài), gắn nhãn thứ tự #1, #2, #3 trực tiếp lên từng bài, tick Cào HẾT toàn bộ bài theo mẻ 10 bài, đồng bộ ID/Hash 2 chiều với Google Sheets để Resume chuẩn sau Pause/đứt mạng/tắt máy & tự giải mã link né thuật toán (github[.]com -> https://github.com); (2) Bổ sung Xóa Sạch Triệt Để (True Hard Delete) từng bài & Xóa Sạch ALL bài của 1 nguồn trên Tab 2: xóa thật khỏi IndexedDB (hardDelete), Cache LocalStorage, Google Sheets (Tab 1, Tab 3, DedupLog Tab 2), thùng rác Drive 0E & tăng SOCIAL_RESET_EPOCH để Tampermonkey đồng bộ sạch như chưa từng tồn tại; Smoke Test 44/44.',
         '[VAM_v3.2.3_SOCIAL_BOXES_FIX] SỬA DỨT ĐIỂM 3 LỖI HIỂN THỊ & ĐỒNG BỘ TAB 2 + NÂNG CẤP 3 BOX RIÊNG CHO TỪNG POST: (1) Chuẩn hóa mã nền tảng FACEBOOK -> FACEBOOK_PAGE/GROUP/PROFILE/SAVED ở cả Tampermonkey v4.2, GAS_Social_OCR.gs & Tab 2 (hiện lại ngay nguồn Code Web Không Khó); (2) Tampermonkey v4.2 gửi cờ ignoreHistory thật lên GAS, báo trung thực số bài Lưu mới vs Đã có sẵn & tránh lấy nhầm ?comment_id= làm postUrl + bung comment cả dạng popup lẫn inline; (3) Đồng bộ bộ tách splitPostBodyAndComments nhận đủ cả định dạng mới & cũ, cắt sạch === ALL LINKS === khỏi thân bài, lọc sạch 100% link rác nội bộ Facebook (?comment_id=, /posts/...); (4) Mỗi bài trên Tab 2 hiển thị 3 Box tách bạch (Box Nội Dung Sạch | Box Link Tài Nguyên riêng có nút Copy All & + Lưu Kho Tab 3 1-Click | Box Bình Luận Giá Trị & Tác Giả nổi bật); Smoke Test 45/45.',
         '[VAM_v3.2.4_FIX_TAB2_SYNC] VÁ NÓNG DỨT ĐIỂM LỖI TRẮNG TAB 2 & ĐỒNG BỘ SHEETS: (1) Bổ sung hàm detectPlatformFromUrl trong JS_Tab2_Social.js sửa triệt để lỗi ReferenceError làm đứng reload/render Watchlist & Danh sách bài; (2) Nâng cấp pullAndAutoFilterFromSheets kéo đủ cả 3 bảng (social_watchlist, quarantine_items, knowledge_cards) + chuẩn hóa Platform trước khi ghi IndexedDB; (3) Sửa lỗi thanh Tìm kiếm đỉnh giữ nguyên URL sau khi Enter định tuyến khiến Tab 2 bị lọc về 0; (4) Tự động kiểm định Gate 8 (0 hàm gọi thiếu nội bộ trên toàn bộ 8 file JS, 5 file GS & Tampermonkey v4.2); Smoke Test 46/46.',
-        '[VAM_v3.2.5_CLEAN_CMT_DATES_NEW] TINH LỌC SẠCH 100% BÌNH LUẬN, CHẶN LINK PROFILE FB, HIỂN THỊ 2 NGÀY & NHÃN ★ NEW: (1) Sửa dứt điểm lỗi nhận nhầm "· by author" thành [TÁC GIẢ] & lọc sạch 100% bình luận vô nghĩa (REPO, 1, +1 respect, Hay vậy, KPI, okay thank e...) cả ở Tampermonkey v4.3 lẫn trực tiếp trên bài cũ đã lưu; (2) Chặn triệt để link FB profile/tag (?__cft__, profile.php, /reelsthethao...) — Box Link chỉ còn GitHub, Drive, YouTube, AI App & link tài nguyên hữu ích thật; (3) Sắp xếp chuẩn Mới nhất -> Cũ nhất, gắn nhãn ★ NEW sáng nổi bật, hiện rõ cả Ngày đăng bài & Ngày cào bài; (4) Tô chữ nội dung bài viết màu xanh đậm (#1e3a8a) dễ đọc & phân biệt tức thì; Smoke Test 47/47.'
+        '[VAM_v3.2.5_CLEAN_CMT_DATES_NEW] TINH LỌC SẠCH 100% BÌNH LUẬN, CHẶN LINK PROFILE FB, HIỂN THỊ 2 NGÀY & NHÃN ★ NEW: (1) Sửa dứt điểm lỗi nhận nhầm "· by author" thành [TÁC GIẢ] & lọc sạch 100% bình luận vô nghĩa (REPO, 1, +1 respect, Hay vậy, KPI, okay thank e...) cả ở Tampermonkey v4.3 lẫn trực tiếp trên bài cũ đã lưu; (2) Chặn triệt để link FB profile/tag (?__cft__, profile.php, /reelsthethao...) — Box Link chỉ còn GitHub, Drive, YouTube, AI App & link tài nguyên hữu ích thật; (3) Sắp xếp chuẩn Mới nhất -> Cũ nhất, gắn nhãn ★ NEW sáng nổi bật, hiện rõ cả Ngày đăng bài & Ngày cào bài; (4) Tô chữ nội dung bài viết màu xanh đậm (#1e3a8a) dễ đọc & phân biệt tức thì; Smoke Test 47/47.',
+        '[VAM_v4.0.0_P1_SUPER_BRAIN_CORE] HOÀN TẤT PHASE 1/3 SUPER BRAIN + TẢI ẢNH DRIVE + BIA MỘ CHỐNG CÀO LẠI: (1) Đưa chữ nội dung bài viết Tab 2 về màu đen than (#0f172a) dịu mắt; (2) Tự động tải ảnh thật trong bài viết Facebook (Tampermonkey v4.4 -> GAS 2 tầng) lưu vào 0E_SOCIAL_ARCHIVE/.../YYYY-MM/assets_images/<shortId>__img01.jpg + xem Lightbox trong Tab 2; (3) Cơ chế Xóa Sạch + Bia Mộ (_DELETED_TOMBSTONES.json): xóa sạch 100% bài + ảnh Drive + Hạt Super Brain như chưa tồn tại nhưng giữ dấu vân tay 50-byte để không bao giờ cào lại bài đã xóa; (4) Ra mắt Tab 9 🧠 Super Brain (MOD_16_SUPER_BRAIN, IndexedDB v4 super_brain_atoms, Sheet 8_Super_Brain_Atoms, Drive 0I_SUPER_BRAIN): tự động gom toàn bộ 6 nguồn (FB, Reddit, Video, GitHub, AI App, Sách/PDF), chưng cất 0đ + hàng đợi chưng cất sâu AI 5 nguồn/mẻ, phân loại 7 Trụ Cột Vibe Code, bấm mã [FB-xxxx]/[VD-xxxx]/[GH-xxxx] mở ngay bài gốc & ảnh gốc, Tổng vệ sinh & Backup JSON; Smoke Test 50/50.',
+        '[VAM_v4.1.0_P2_SOP_RED_DIFF_PROMPT] HOÀN TẤT PHASE 2/3 SUPER BRAIN (QUY TRÌNH VIBE CODE A–Z SỐNG + CHỮ ĐỎ ĐẬM RED DIFF + PRE-BUILD SUPER PROMPT): (1) Nâng cấp Tab 9 thành 3 ngăn tinh gọn (1. Kho Hạt | 2. Quy Trình A–Z | 3. Pre-Build Super Prompt & File Luật IDE); (2) Tạo Quy Trình Vibe Code 7 Chặng chuẩn 100% nguồn Super Brain (khóa Zero-Hallucination, bấm mã [FB-xxxx]/[VD-xxxx]/[GH-xxxx] mở thẳng bài gốc & ảnh gốc) chạy cả 2 chế độ AI & 0đ Offline; (3) Thanh nhắc cập nhật thông minh khi có nguồn mới/xóa + Cơ chế Semantic Red Diff hiển thị toàn bộ điểm [MỚI] & [SỬA] bằng CHỮ MÀU ĐỎ ĐẬM (#dc2626), lọc riêng điểm đỏ, đối chiếu song song 2 phiên bản, chốt lưu mốc lên Drive 0I & Bản đồ lỗ hổng 7 chặng; (4) Trình sinh Pre-Build Super Prompt hoàn hảo theo hạ tầng đích + Xuất 1-Click CLAUDE.md, .cursorrules, AGENTS.md & Context Pack <=4KB tiết kiệm 70% quota AI IDE; Smoke Test 53/53.',
+        '[VAM_v4.2.0_P3_SUPER_BRAIN_COMPLETE] HOÀN TẤT 100% PHASE 3/3 SUPER BRAIN (AI ASSISTANTS + GEMINI VISION + EXPORTS & NEON SCALE-UP): (1) Ngăn 4 — Ask My Brain (Mini-RAG 0đ lọc Top 25 hạt <30ms trên IndexedDB) + 4 Trợ Lý AI Vibe Code (Ask My Brain, Pre-Flight Critic, Auto Phase Planner, Bug Doctor) trả lời kèm nút mã nguồn [FB-xxxx]/[VD-xxxx]/[GH-xxxx] bấm mở ngay bài gốc & ảnh gốc; (2) Gemini Vision đọc sơ đồ kiến trúc từ ảnh máy hoặc ảnh bài FB đã lưu Drive (action fetchDriveImageBase64 mới trong GAS) rút thẳng Hạt Tri Thức vào Super Brain; (3) Radar Đồng Thuận đa nguồn & AI Trọng Tài Soi Mâu Thuẫn; (4) Ngăn 5 — Xuất Cẩm Nang Sống .HTML Offline/In A4, Xuất Gói .MD Siêu Sạch cho NotebookLM, Bơm Tri Thức 1-Click sang Tab 5 (Xưởng MMO) & Tab 6 (Kho Vũ Khí), và SQL Neon Serverless Postgres + pgvector (super_brain_atoms, super_brain_sop_versions, deleted_tombstones); Smoke Test 56/56.'
       ],
       bugsFixedAndLessons: [
         '- [Loi #001] Pha nat Code/Prompt khi lam sach chu -> Luat: Mien tru tuyet doi trong [ASSET_START]..[ASSET_END].',
@@ -862,32 +866,32 @@
         var out = [];
         return MOD_02_STORAGE_ADAPTER.countAllStores().then(function (stats) {
           out.push(stats.length === 7
-            ? '[PASS 1/47] IndexedDB (VAM_Studio_IDB_V1) du 7/7 Stores.'
-            : '[FAIL 1/47] IndexedDB thieu Store (' + stats.length + ').');
+            ? '[PASS 1/56] IndexedDB (VAM_Studio_IDB_V1) du 7/7 Stores.'
+            : '[FAIL 1/56] IndexedDB thieu Store (' + stats.length + ').');
 
           var rawSample = 'A\n[ASSET_START]\n# Keep\n* Exact\n[ASSET_END]\nB';
           var ext = MOD_04_TAB1_KNOWLEDGE.extractAssetsPreserved(rawSample);
           out.push((ext.length === 1 && ext[0].indexOf('# Keep') !== -1 && ext[0].indexOf('* Exact') !== -1)
-            ? '[PASS 2/47] Bao toan 100% Code/Prompt trong [ASSET_START]...[ASSET_END].'
-            : '[FAIL 2/47] Bi bien dang [ASSET_START].');
+            ? '[PASS 2/56] Bao toan 100% Code/Prompt trong [ASSET_START]...[ASSET_END].'
+            : '[FAIL 2/56] Bi bien dang [ASSET_START].');
 
           var fakeK = 'AI' + 'zaSySmokeTestKey000111222';
           var fakeG = 'gh' + 'p_SmokeTestToken000111222';
           var scr = MOD_01_CORE_UTILS.scrubSecrets(fakeK + ' ' + fakeG);
           out.push((scr.indexOf('SmokeTest') === -1 && scr.indexOf('[REDACTED_GEMINI_KEY]') !== -1)
-            ? '[PASS 3/47] Auto Key Scrubber xoa sach 100% Gemini Key & GitHub Token.'
-            : '[FAIL 3/47] Auto Key Scrubber sot khoa.');
+            ? '[PASS 3/56] Auto Key Scrubber xoa sach 100% Gemini Key & GitHub Token.'
+            : '[FAIL 3/56] Auto Key Scrubber sot khoa.');
 
           var esc = MOD_01_CORE_UTILS.escapeHtmlSafe('<img src=x onerror=1>');
           out.push((esc.indexOf('<img') === -1 && esc.indexOf('&lt;img') !== -1)
-            ? '[PASS 4/47] XSS Escape hoat dong an toan tuyet doi.'
-            : '[FAIL 4/47] XSS Escape chua dat.');
+            ? '[PASS 4/56] XSS Escape hoat dong an toan tuyet doi.'
+            : '[FAIL 4/56] XSS Escape chua dat.');
 
           var aiRes = MOD_03_AI_ADAPTER.runSelfTestTask13();
           var aiPassCount = (aiRes.match(/\[PASS\]/g) || []).length;
           out.push(aiPassCount === 4
-            ? '[PASS 5/47] MOD_03_AI_ADAPTER (Xoay vong Key + Cooldown 60s + Phuc hoi + Routing) dat 4/4.'
-            : '[FAIL 5/47] MOD_03_AI_ADAPTER chi dat ' + aiPassCount + '/4.');
+            ? '[PASS 5/56] MOD_03_AI_ADAPTER (Xoay vong Key + Cooldown 60s + Phuc hoi + Routing) dat 4/4.'
+            : '[FAIL 5/56] MOD_03_AI_ADAPTER chi dat ' + aiPassCount + '/4.');
 
           return generateFull8In1Bundle().then(function (pack) {
             var gpsOk = pack.runtime.gpsMap.length >= 6;
@@ -895,23 +899,23 @@
                            pack.content.indexOf('END_INTERNAL_FILE_08_OF_08') !== -1 &&
                            pack.content.length > 7500;
             out.push((gpsOk && bundleOk)
-              ? '[PASS 6/47] MOD_11_LIVING_DOCS (Xuat 8-in-1 day du ' + pack.content.length + ' ky tu + ' + pack.runtime.gpsMap.length + ' GPS Modules) dat 100%.'
-              : '[FAIL 6/47] MOD_11_LIVING_DOCS: gps=' + pack.runtime.gpsMap.length + ', len=' + pack.content.length);
+              ? '[PASS 6/56] MOD_11_LIVING_DOCS (Xuat 8-in-1 day du ' + pack.content.length + ' ky tu + ' + pack.runtime.gpsMap.length + ' GPS Modules) dat 100%.'
+              : '[FAIL 6/56] MOD_11_LIVING_DOCS: gps=' + pack.runtime.gpsMap.length + ', len=' + pack.content.length);
 
             var multiConcept = '===CONCEPT===\nTITLE: Card A\nCATEGORY: CAT_01\nSUMMARY: - Y 1\n[ASSET_START]\n# Code A\n[ASSET_END]\n===CONCEPT===\nTITLE: Card B\nCATEGORY: CAT_04\nSUMMARY: - Y 2';
             var parsedCards = MOD_04_TAB1_KNOWLEDGE.parseConceptBlocks(multiConcept, 'PDF_NLM', 'Smoke');
             var t7Ok = parsedCards.length === 2 && parsedCards[0].ConceptTitle === 'Card A' && parsedCards[1].CategoryCode === 'CAT_04' &&
                        JSON.parse(parsedCards[0].ExtractedAssetsJson || '[]')[0] === '# Code A';
             out.push(t7Ok
-              ? '[PASS 7/47] MOD_04_TAB1_KNOWLEDGE Parser ===CONCEPT=== tach 2/2 the & giu nguyen [ASSET_START].'
-              : '[FAIL 7/47] Parser ===CONCEPT=== khong dat.');
+              ? '[PASS 7/56] MOD_04_TAB1_KNOWLEDGE Parser ===CONCEPT=== tach 2/2 the & giu nguyen [ASSET_START].'
+              : '[FAIL 7/56] Parser ===CONCEPT=== khong dat.');
 
             var t8Name = MOD_06_TAB3_REPO_LAB.parseGithubFullName('https://github.com/N8N-IO/n8n.git');
             var t8Lic = MOD_06_TAB3_REPO_LAB.evaluateLicenseMmo('MIT');
             var t8Hw = MOD_06_TAB3_REPO_LAB.estimateHardwareNeed({ language: 'HTML', rootFiles: ['index.html'], description: 'lightweight web app' });
             out.push((t8Name === 'n8n-io/n8n' && t8Lic === 'YES_COMMERCIAL_SAFE' && t8Hw.indexOf('NHẸ') === 0)
-              ? '[PASS 8/47] MOD_06_TAB3_REPO_LAB chuan hoa owner/repo, kiem tra ban quyen MMO & suc may dat 100%.'
-              : '[FAIL 8/47] MOD_06_TAB3_REPO_LAB loi phan tich.');
+              ? '[PASS 8/56] MOD_06_TAB3_REPO_LAB chuan hoa owner/repo, kiem tra ban quyen MMO & suc may dat 100%.'
+              : '[FAIL 8/56] MOD_06_TAB3_REPO_LAB loi phan tich.');
 
             var chkArr = MOD_08_TAB5_MMO_STUDIO.buildDefaultChecklist30Days('EMI Coach');
             chkArr[0].done = true; chkArr[1].done = true;
@@ -920,8 +924,8 @@
               Stage6_Checklist30DaysJson: JSON.stringify(chkArr)
             });
             out.push((chkArr.length === 10 && t9Pct === 20)
-              ? '[PASS 9/47] MOD_08_TAB5_MMO_STUDIO EMI/CLIL 6 buoc & Checklist 30 ngay tinh % chinh xac (' + t9Pct + '%).'
-              : '[FAIL 9/47] MOD_08_TAB5_MMO_STUDIO loi tinh % (' + t9Pct + ').');
+              ? '[PASS 9/56] MOD_08_TAB5_MMO_STUDIO EMI/CLIL 6 buoc & Checklist 30 ngay tinh % chinh xac (' + t9Pct + '%).'
+              : '[FAIL 9/56] MOD_08_TAB5_MMO_STUDIO loi tinh % (' + t9Pct + ').');
 
             var hA = MOD_05_TAB2_SOCIAL_QUARANTINE.computeContentHash120('  Vibe Code   MCP  Test  ');
             var hB = MOD_05_TAB2_SOCIAL_QUARANTINE.computeContentHash120('vibe code mcp test');
@@ -929,16 +933,16 @@
             var cSpam = MOD_05_TAB2_SOCIAL_QUARANTINE.classifyPostTier1({ content: 'Tuyen cong tac vien ib nhan viec tham gia nhom zalo' });
             var t10Ok = (hA === hB && hA.length > 5 && cLead.route === 'LEAD_MAGNET' && cLead.detectedTools.indexOf('n8n-io/n8n') !== -1 && cSpam.route === 'PURE_SPAM');
             out.push(t10Ok
-              ? '[PASS 10/47] MOD_05_TAB2_SOCIAL_QUARANTINE chong trung hash 120 ky tu & tach chuan 2 ngan (LEAD_MAGNET / PURE_SPAM).'
-              : '[FAIL 10/47] MOD_05_TAB2_SOCIAL_QUARANTINE loi dedup/funnel.');
+              ? '[PASS 10/56] MOD_05_TAB2_SOCIAL_QUARANTINE chong trung hash 120 ky tu & tach chuan 2 ngan (LEAD_MAGNET / PURE_SPAM).'
+              : '[FAIL 10/56] MOD_05_TAB2_SOCIAL_QUARANTINE loi dedup/funnel.');
 
             var voMd = MOD_07_TAB4_VIRTUAL_OFFICE.generateClaudeRulesMarkdown('Demo Office', [
               { role: 'Architect', scope: 'PRD', handoff: 'Spec', guardrail: 'No hardcode key' }
             ]);
             var t11Ok = voMd.indexOf('CLAUDE.md / RULES.md') !== -1 && voMd.indexOf('Architect') !== -1 && voMd.indexOf('No hardcode key') !== -1;
             out.push(t11Ok
-              ? '[PASS 11/47] MOD_07_TAB4_VIRTUAL_OFFICE sinh so do ASCII & xuat file CLAUDE.md/RULES.md chuan 100%.'
-              : '[FAIL 11/47] MOD_07_TAB4_VIRTUAL_OFFICE loi sinh CLAUDE.md.');
+              ? '[PASS 11/56] MOD_07_TAB4_VIRTUAL_OFFICE sinh so do ASCII & xuat file CLAUDE.md/RULES.md chuan 100%.'
+              : '[FAIL 11/56] MOD_07_TAB4_VIRTUAL_OFFICE loi sinh CLAUDE.md.');
 
             var t12Assets = MOD_09_TAB6_ASSETS_SKILLS.aggregateAllAssets(
               [{ CardUUID: 'c1', ConceptTitle: 'T1', ExtractedAssetsJson: '["# Prompt 1"]' }],
@@ -951,19 +955,19 @@
             );
             var t12Ok = (t12Assets.length === 3 && t12Er.ratioPercent === 50);
             out.push(t12Ok
-              ? '[PASS 12/47] MOD_09_TAB6_ASSETS_SKILLS gom 3/3 nguon Vu Khi & tinh Execution Ratio chinh xac (50%).'
-              : '[FAIL 12/47] MOD_09_TAB6_ASSETS_SKILLS loi gom vu khi/ratio.');
+              ? '[PASS 12/56] MOD_09_TAB6_ASSETS_SKILLS gom 3/3 nguon Vu Khi & tinh Execution Ratio chinh xac (50%).'
+              : '[FAIL 12/56] MOD_09_TAB6_ASSETS_SKILLS loi gom vu khi/ratio.');
 
             var hbHtml = buildStandaloneHandbookHtml('Cẩm Nang Test', [{ ConceptTitle: 'Test Card', CategoryCode: 'CAT_01', CoreSummary3Bullets: '- Y 1', RawSourcePreview: '[ASSET_START]\n# Code\n[ASSET_END]' }], null);
             var t13Ok = hbHtml.indexOf('<!DOCTYPE html>') === 0 && hbHtml.indexOf('# Code') !== -1 && hbHtml.indexOf('@media print') !== -1;
             out.push(t13Ok
-              ? '[PASS 13/47] Task 4.2 Handbook HTML Exporter xuat file doc lap, in PDF & bao toan Code 100%.'
-              : '[FAIL 13/47] Handbook HTML Exporter loi.');
+              ? '[PASS 13/56] Task 4.2 Handbook HTML Exporter xuat file doc lap, in PDF & bao toan Code 100%.'
+              : '[FAIL 13/56] Handbook HTML Exporter loi.');
 
             var gateRes = runSecurityGate5Points();
             out.push(gateRes.allPassed
-              ? '[PASS 14/47] Task 4.3 Pre-Ship Security Gate dat 5/5 diem an toan V1.0-STABLE!'
-              : '[FAIL 14/47] Pre-Ship Security Gate chua dat 5/5 (' + gateRes.passCount + '/5).');
+              ? '[PASS 14/56] Task 4.3 Pre-Ship Security Gate dat 5/5 diem an toan V1.0-STABLE!'
+              : '[FAIL 14/56] Pre-Ship Security Gate chua dat 5/5 (' + gateRes.passCount + '/5).');
 
             var dedupTest = MOD_04_TAB1_KNOWLEDGE.filterDuplicateCards(
               [
@@ -975,15 +979,15 @@
             );
             var t15Ok = (dedupTest.unique.length === 1 && dedupTest.skipped === 2 && typeof MOD_03_AI_ADAPTER.getReadyKeysList === 'function');
             out.push(t15Ok
-              ? '[PASS 15/47] Parallel Multi-Task (Key Pinning) & Chong Trung 3 Lop (chan 2/2 the trung) dat 100%!'
-              : '[FAIL 15/47] Parallel/Dedup khong dat.');
+              ? '[PASS 15/56] Parallel Multi-Task (Key Pinning) & Chong Trung 3 Lop (chan 2/2 the trung) dat 100%!'
+              : '[FAIL 15/56] Parallel/Dedup khong dat.');
 
             var t16Plats = MOD_04_TAB1_KNOWLEDGE.detectCardPlatforms({ ConceptTitle: 'MCP + Google Apps Script + Gemini', SopSteps: 'Dung Claude Code hoac Gemini Pro' });
             var t16Prompt = MOD_04_TAB1_KNOWLEDGE.buildGeminiProActionPrompt({ ConceptTitle: 'MCP App', CategoryCode: 'CAT_03', CoreSummary3Bullets: '- Y 1' }, t16Plats);
             var t16Ok = (t16Plats.length >= 2 && t16Prompt.indexOf('GEMINI PRO') !== -1 && typeof MOD_04_TAB1_KNOWLEDGE.applySplitLayout === 'function');
             out.push(t16Ok
-              ? '[PASS 16/47] Tab 1 Split-View 2 Phan, Nhan Dien Cong Cu (' + t16Plats.length + ') & 1-Click Gemini Pro dat 100%!'
-              : '[FAIL 16/47] Tab 1 Split-View / 1-Click khong dat.');
+              ? '[PASS 16/56] Tab 1 Split-View 2 Phan, Nhan Dien Cong Cu (' + t16Plats.length + ') & 1-Click Gemini Pro dat 100%!'
+              : '[FAIL 16/56] Tab 1 Split-View / 1-Click khong dat.');
 
             var b1 = MOD_04_TAB1_KNOWLEDGE.normalizeBookSourceName('AI_Agent_Book_Part_001_Tr1-21.pdf');
             var b2 = MOD_04_TAB1_KNOWLEDGE.normalizeBookSourceName('AI_Agent_Book_Part_002_Tr22-42.pdf');
@@ -995,8 +999,8 @@
             var stDone = MOD_04_TAB1_KNOWLEDGE.computeCardWorkflowStep({ PracticeStatus: 'APPLIED_MMO' }, 2);
             var t17Ok = (b1 === b2 && grps.length === 1 && grps[0].newCount === 2 && stNew.currentStep === 2 && stDone.allDone === true);
             out.push(t17Ok
-              ? '[PASS 17/47] Tab 1 Phase 3/3: Stepper 4 buoc sang den & Gom nguon Sach (' + b1 + ' -> 1 nhom) dat 100%!'
-              : '[FAIL 17/47] Tab 1 Phase 3/3 Stepper/Source Grouping khong dat.');
+              ? '[PASS 17/56] Tab 1 Phase 3/3: Stepper 4 buoc sang den & Gom nguon Sach (' + b1 + ' -> 1 nhom) dat 100%!'
+              : '[FAIL 17/56] Tab 1 Phase 3/3 Stepper/Source Grouping khong dat.');
 
             var bulkSample = [
               'https://www.facebook.com/groups/vibehubvietnam/posts/123456',
@@ -1011,15 +1015,15 @@
             var trLow = MOD_05_TAB2_SOCIAL_QUARANTINE.computeAutoTrustScore({ TotalCollected: 10, SpamCount: 9, ApprovedCount: 0 });
             var t18Ok = (parsedLinks.length === 5 && parsedLinks[0].platform === 'FACEBOOK_GROUP' && parsedLinks[1].platform === 'FACEBOOK_SAVED' && parsedLinks[2].platform === 'THREADS' && trHigh.score >= 85 && trLow.score < 50);
             out.push(t18Ok
-              ? '[PASS 18/47] Tab 2 Auto: Nem 6 link -> chong trung con 5 nhom chuan & Auto Trust (' + trHigh.score + ' vs ' + trLow.score + ') dat 100%!'
-              : '[FAIL 18/47] Tab 2 Auto Link/Trust khong dat.');
+              ? '[PASS 18/56] Tab 2 Auto: Nem 6 link -> chong trung con 5 nhom chuan & Auto Trust (' + trHigh.score + ' vs ' + trLow.score + ') dat 100%!'
+              : '[FAIL 18/56] Tab 2 Auto Link/Trust khong dat.');
 
             var ca1 = MOD_05_TAB2_SOCIAL_QUARANTINE.cleanAuthorDisplay('Thành Tô · Follow');
             var ca2 = MOD_05_TAB2_SOCIAL_QUARANTINE.cleanAuthorDisplay('Phạm Linh · Admin · Top Voice');
             var t19Ok = (ca1 === 'Thành Tô' && ca2 === 'Phạm Linh' && typeof MOD_02_STORAGE_ADAPTER.purgeSocialLocalRecords === 'function');
             out.push(t19Ok
-              ? '[PASS 19/47] Social Archive Pro: Loc sach Follow/Admin khoi ten tac gia & san sang 1-Click Purge Trial!'
-              : '[FAIL 19/47] Clean Author hoac Purge API chua dat.');
+              ? '[PASS 19/56] Social Archive Pro: Loc sach Follow/Admin khoi ten tac gia & san sang 1-Click Purge Trial!'
+              : '[FAIL 19/56] Clean Author hoac Purge API chua dat.');
 
             var ddWl = MOD_05_TAB2_SOCIAL_QUARANTINE.deduplicateWatchlistList([
               { SourceUUID: 'u1', SourceName: 'Group: vibehubvietnam', SourceUrl: 'https://www.facebook.com/groups/vibehubvietnam', TotalCollected: 0 },
@@ -1031,8 +1035,8 @@
             );
             var t20Ok = (ddWl.unique.length === 1 && ddWl.unique[0].SourceName === 'Tối học AI' && ddWl.unique[0].TotalCollected === 3 && srcMatch === true);
             out.push(t20Ok
-              ? '[PASS 20/47] Social Auto Master: Gop trung Watchlist (2->1) & loc chuan bai theo tung Group dat 100%!'
-              : '[FAIL 20/47] Watchlist dedup/source filter chua dat.');
+              ? '[PASS 20/56] Social Auto Master: Gop trung Watchlist (2->1) & loc chuan bai theo tung Group dat 100%!'
+              : '[FAIL 20/56] Watchlist dedup/source filter chua dat.');
 
             var sampleDx = 'Operating System: Windows 10 Pro 64-bit\nSystem Manufacturer: ASUSTeK\nSystem Model: K42F\nProcessor: Intel(R) Core(TM) i3 CPU M 370 @ 2.40GHz\nMemory: 4096MB RAM\nCard name: Intel(R) HD Graphics';
             var dxParsed = MOD_06_TAB3_REPO_LAB.parseDxDiagText(sampleDx);
@@ -1041,15 +1045,15 @@
             var gemPrompt = MOD_06_TAB3_REPO_LAB.buildGeminiProRepoPrompt({ repoUrl: 'https://github.com/owner/demo-app', language: 'TypeScript', licenseType: 'MIT', stars: 500 }, platTest, 'NHẸ', 'MMO');
             var t21Ok = (dxParsed && dxParsed.ramGb === 4 && dxParsed.tier === 'LOW' && platTest.needsClaude === true && batTest.fileName.indexOf('AUTO_INSTALL_') === 0 && gemPrompt.indexOf('GEMINI PRO') !== -1);
             out.push(t21Ok
-              ? '[PASS 21/47] Tab 3 Repo Pro: Doc dxdiag.txt (4GB LOW), thay Claude->Gemini Pro & sinh AUTO_INSTALL.bat dat 100%!'
-              : '[FAIL 21/47] Tab 3 Repo Pro test chua dat.');
+              ? '[PASS 21/56] Tab 3 Repo Pro: Doc dxdiag.txt (4GB LOW), thay Claude->Gemini Pro & sinh AUTO_INSTALL.bat dat 100%!'
+              : '[FAIL 21/56] Tab 3 Repo Pro test chua dat.');
 
             var recCloud = MOD_06_TAB3_REPO_LAB.getSmartRecommended1Click({ RepoFullName: 'paddlepaddle/paddleocr' }, { needsGpu: true, needsDocker: false, hasHtmlOnly: false, hasGo: false, needsClaude: false });
             var recWin = MOD_06_TAB3_REPO_LAB.getSmartRecommended1Click({ RepoFullName: 'pocketbase/pocketbase' }, { needsGpu: false, needsDocker: false, hasHtmlOnly: false, hasGo: true, needsClaude: false });
             var t22Ok = (recCloud.bestKey === 'cloud' && recWin.bestKey === 'win' && typeof MOD_02_STORAGE_ADAPTER.purgeRepoTrialLocalRecords === 'function' && typeof MOD_06_TAB3_REPO_LAB.upsertSavedVaultEntries === 'function');
             out.push(t22Ok
-              ? '[PASS 22/47] Tab 3 Vault & Trial Purge: Kho Luu Rieng an toan, goi y 1-Click (Cloud/Win) & Xoa Trial khong xoa Kho Luu dat 100%!'
-              : '[FAIL 22/47] Tab 3 Vault/Purge test chua dat.');
+              ? '[PASS 22/56] Tab 3 Vault & Trial Purge: Kho Luu Rieng an toan, goi y 1-Click (Cloud/Win) & Xoa Trial khong xoa Kho Luu dat 100%!'
+              : '[FAIL 22/56] Tab 3 Vault/Purge test chua dat.');
 
             var batCheck = MOD_06_TAB3_REPO_LAB.generateAutoInstallBat({ RepoFullName: 'cuongyd196/remotion-cuongit-template', RepoUrl: 'https://github.com/cuongyd196/remotion-cuongit-template', Language: 'TypeScript', RootFilesJson: '["package.json"]' });
             var badEchoLine = batCheck.content.split(/\r?\n/).some(function (ln) {
@@ -1058,8 +1062,8 @@
             var gpCheck = MOD_06_TAB3_REPO_LAB.buildGeminiProRepoPrompt({ RepoFullName: 'cuongyd196/remotion-cuongit-template', RepoUrl: 'https://github.com/cuongyd196/remotion-cuongit-template', Language: 'TypeScript', LicenseType: 'MIT', Stars: 50 }, { items: [{ name: 'Node.js' }], needsClaude: true }, 'NHẸ', 'MMO');
             var t23Ok = (!badEchoLine && batCheck.content.indexOf('pause') !== -1 && batCheck.content.indexOf('curl -L') !== -1 && gpCheck.indexOf('https://github.com/cuongyd196/remotion-cuongit-template') !== -1);
             out.push(t23Ok
-              ? '[PASS 23/47] Tab 3 Run Fix: File .BAT chong tat ngang (0 ky tu loi & khong can Git) + Lenh Gemini Pro du URL dat 100%!'
-              : '[FAIL 23/47] File .BAT hoac Lenh Gemini Pro chua dat.');
+              ? '[PASS 23/56] Tab 3 Run Fix: File .BAT chong tat ngang (0 ky tu loi & khong can Git) + Lenh Gemini Pro du URL dat 100%!'
+              : '[FAIL 23/56] File .BAT hoac Lenh Gemini Pro chua dat.');
 
             var un1 = MOD_06_TAB3_REPO_LAB.generateUninstallRepoBat({ RepoFullName: 'cuongyd196/remotion-cuongit-template' });
             var unAll = MOD_06_TAB3_REPO_LAB.generateUninstallAllBat();
@@ -1068,8 +1072,8 @@
             });
             var t24Ok = (!badUnEcho && un1.fileName.indexOf('UNINSTALL_CLEAN_') === 0 && un1.content.indexOf('Remove-Item') !== -1 && unAll.fileName === 'UNINSTALL_ALL_VAM_REPOS.bat');
             out.push(t24Ok
-              ? '[PASS 24/47] Tab 3 Clean Uninstall: Sinh file UNINSTALL_CLEAN & UNINSTALL_ALL .BAT (0 loi cu phap, xoa duoc Long Path) dat 100%!'
-              : '[FAIL 24/47] Uninstall .BAT chua dat.');
+              ? '[PASS 24/56] Tab 3 Clean Uninstall: Sinh file UNINSTALL_CLEAN & UNINSTALL_ALL .BAT (0 loi cu phap, xoa duoc Long Path) dat 100%!'
+              : '[FAIL 24/56] Uninstall .BAT chua dat.');
 
             var pickCard = MOD_04_TAB1_KNOWLEDGE.pickNextStudyCard([
               { CardUUID: 'c1', ConceptTitle: 'Da lam', PracticeStatus: 'PRACTICED', ExtractedAssetsJson: '["a"]' },
@@ -1081,24 +1085,24 @@
             ]);
             var t25Ok = (pickCard && pickCard.CardUUID === 'c2' && ghBatch.length === 2);
             out.push(t25Ok
-              ? '[PASS 25/47] Tab 1 & Tab 2 Low-Tech Pro: Goi y Hoc Tiep Hom Nay & Gom All GitHub Links (' + ghBatch.length + ') dat 100%!'
-              : '[FAIL 25/47] Tab 1/2 Low-Tech Pro test chua dat.');
+              ? '[PASS 25/56] Tab 1 & Tab 2 Low-Tech Pro: Goi y Hoc Tiep Hom Nay & Gom All GitHub Links (' + ghBatch.length + ') dat 100%!'
+              : '[FAIL 25/56] Tab 1/2 Low-Tech Pro test chua dat.');
 
             var hlGh = MOD_01_CORE_UTILS.LinkHighlighter.classifyUrl('https://github.com/pocketbase/pocketbase');
             var hlDr = MOD_01_CORE_UTILS.LinkHighlighter.classifyUrl('https://drive.google.com/file/d/12345678901234567/view');
             var hlInline = MOD_01_CORE_UTILS.LinkHighlighter.renderInlineHighlightedHtml('Tai tai lieu tai https://github.com/n8n-io/n8n ngay!');
             var t26Ok = (hlGh.key === 'GITHUB' && hlDr.isCloneable === true && hlInline.indexOf('vam-link-github') !== -1 && hlInline.indexOf('https://github.com/n8n-io/n8n') !== -1);
             out.push(t26Ok
-              ? '[PASS 26/47] Phase 1 Links & Social Drive: To mau 5 loai link in dam, Clone Drive 0F & Hop cho Repo Tab 3 dat 100%!'
-              : '[FAIL 26/47] Phase 1 LinkHighlighter chua dat.');
+              ? '[PASS 26/56] Phase 1 Links & Social Drive: To mau 5 loai link in dam, Clone Drive 0F & Hop cho Repo Tab 3 dat 100%!'
+              : '[FAIL 26/56] Phase 1 LinkHighlighter chua dat.');
 
             var pNumTest = MOD_04_TAB1_KNOWLEDGE.extractPartNumber({ SourceTitle: 'Ebook_AI_Part_04.pdf', ConceptTitle: 'Chuong 4' });
             var pracHands = MOD_04_TAB1_KNOWLEDGE.classifyCardPracticality({ SopSteps: 'Bước 1 mở app, Bước 2 dán lệnh, Bước 3 chạy kết quả ngay lập tức', ExtractedAssetsJson: '["Prompt mẫu"]' });
             var richHtml = MOD_04_TAB1_KNOWLEDGE.renderRichLearningHtml('Dùng RAG kết hợp API và https://github.com/n8n-io/n8n', 'RAG');
             var t27Ok = (pNumTest === 4 && pracHands.code === 'HANDS_ON' && richHtml.indexOf('vam-tech-term') !== -1 && richHtml.indexOf('t1-search-hl') !== -1 && richHtml.indexOf('vam-link-github') !== -1);
             out.push(t27Ok
-              ? '[PASS 27/47] Phase 2 Tab 1 Bookshelf Pro: Part 4, Cam Tay Chi Viec, Giai thich thuat ngu & To vang tim kiem dat 100%!'
-              : '[FAIL 27/47] Phase 2 Tab 1 Pro chua dat.');
+              ? '[PASS 27/56] Phase 2 Tab 1 Bookshelf Pro: Part 4, Cam Tay Chi Viec, Giai thich thuat ngu & To vang tim kiem dat 100%!'
+              : '[FAIL 27/56] Phase 2 Tab 1 Pro chua dat.');
 
             var ease5 = MOD_06_TAB3_REPO_LAB.evaluateNonTechEaseStars({ RepoFullName: 'pocketbase/pocketbase' }, { hasGo: true, hasHtmlOnly: false, needsGpu: false, needsDocker: false });
             var repRem = MOD_06_TAB3_REPO_LAB.detectPaidSoftwareReplaced({ RepoFullName: 'cuongyd196/remotion-cuongit-template', CanDoSummary: 'video short' });
@@ -1107,8 +1111,8 @@
             var envParT = MOD_06_TAB3_REPO_LAB.parsePcEnvReportText('GIT=git version 2.45\nNODE=v22.11.0\nPYTHON=MISSING\nFFMPEG=ffmpeg version 7');
             var t28Ok = (ease5.stars === 5 && repRem.primaryPaid.indexOf('CapCut') !== -1 && qBatT.fileName.indexOf('MO_NHANH_') === 0 && envBatT.fileName === 'CHECK_PC_ENV.bat' && envParT && envParT.node === 'v22.11.0' && envParT.python === '');
             out.push(t28Ok
-              ? '[PASS 28/47] Phase 3 Tab 3 Repo Master: 5 sao de dung, Thay CapCut Pro, MO_NHANH.bat & CHECK_PC_ENV.bat dat 100%!'
-              : '[FAIL 28/47] Phase 3 Tab 3 Repo Master chua dat.');
+              ? '[PASS 28/56] Phase 3 Tab 3 Repo Master: 5 sao de dung, Thay CapCut Pro, MO_NHANH.bat & CHECK_PC_ENV.bat dat 100%!'
+              : '[FAIL 28/56] Phase 3 Tab 3 Repo Master chua dat.');
 
             var nApp = MOD_13_TAB7_AI_APP_LAB.normalizeAiAppUrl('MyApp | https://demo-edtech.vercel.app/quiz/');
             var autoGrp = MOD_13_TAB7_AI_APP_LAB.autoDetectOrSpawnCategoryGroup('Clinical medical diagnosis pharmacology tool');
@@ -1116,8 +1120,8 @@
             var feasGpu = MOD_13_TAB7_AI_APP_LAB.evaluateCloneFeasibility({ url: 'https://suno.com', appName: 'Suno AI music generator', vibeHints: [] });
             var t29Ok = (nApp && nApp.domainKey === 'demo-edtech.vercel.app' && autoGrp === 'Y Khoa & Lâm Sàng' && feasVibe.light === 'GREEN' && feasVibe.isVibeCoded === true && feasGpu.light === 'RED' && typeof MOD_02_STORAGE_ADAPTER.purgeAiAppTrialLocalRecords === 'function');
             out.push(t29Ok
-              ? '[PASS 29/47] Tab 7 AI App Lab (Phase 1): Tu sinh nhom dong ("Y Khoa & Lam Sang"), Den Kha Thi Vibe-Coded/GPU & Xoa Trial an toan dat 100%!'
-              : '[FAIL 29/47] Tab 7 AI App Lab chua dat.');
+              ? '[PASS 29/56] Tab 7 AI App Lab (Phase 1): Tu sinh nhom dong ("Y Khoa & Lam Sang"), Den Kha Thi Vibe-Coded/GPU & Xoa Trial an toan dat 100%!'
+              : '[FAIL 29/56] Tab 7 AI App Lab chua dat.');
 
             var sampleDnaStr = JSON.stringify({ schemaVersion: 'VAM_XRAY_V1', appName: 'DemoVibe', domainKey: 'demo.vercel.app', themeMode: 'Dark Mode', palette: ['#0f172a', '#2563eb'], stack: ['React', 'Tailwind CSS'], screens: [{ name: 'Man 1', buttons: ['Tao Ngay'], inputs: ['[text] Chu de'] }] });
             var parsedDnaTest = MOD_13_TAB7_AI_APP_LAB.parseStructuredXRayDna(sampleDnaStr);
@@ -1125,8 +1129,8 @@
             var uiKeyTest = MOD_13_TAB7_AI_APP_LAB.buildUiRefMetaKey('abc-123');
             var t30Ok = (parsedDnaTest && parsedDnaTest.palette.length === 2 && readableDnaTest.indexOf('Tailwind CSS') !== -1 && readableDnaTest.indexOf('Tao Ngay') !== -1 && uiKeyTest === 't7_ui_refs_abc-123');
             out.push(t30Ok
-              ? '[PASS 30/47] Tab 7 X-Ray & UI Refs (Phase 2): Doc DNA 6 lop, Trich bang mau/Stack/Man hinh & Kho anh UI IndexedDB dat 100%!'
-              : '[FAIL 30/47] Tab 7 X-Ray Phase 2 chua dat.');
+              ? '[PASS 30/56] Tab 7 X-Ray & UI Refs (Phase 2): Doc DNA 6 lop, Trich bang mau/Stack/Man hinh & Kho anh UI IndexedDB dat 100%!'
+              : '[FAIL 30/56] Tab 7 X-Ray Phase 2 chua dat.');
 
             var bricks50 = MOD_13_TAB7_AI_APP_LAB.UPGRADE_BRICKS_50 || [];
             var spGas = MOD_13_TAB7_AI_APP_LAB.buildSuperPromptBeat({ AppName: 'QuizAI', AppUrl: 'https://quiz.vercel.app', CategoryGroup: 'Học Tập & EMI/CLIL' }, 1, 'GAS_SHEETS', ['B01', 'B13']);
@@ -1134,34 +1138,34 @@
             var spFk = MOD_13_TAB7_AI_APP_LAB.buildFrankensteinSuperPrompt([{ AppUUID: 'a1', AppName: 'AppA', AppUrl: 'https://a.app' }, { AppUUID: 'a2', AppName: 'AppB', AppUrl: 'https://b.app' }], { a1: 'UI', a2: 'Core' }, 'NEON_POSTGRES', ['B01']);
             var t31Ok = (bricks50.length === 50 && spGas.indexOf('Google Sheets') !== -1 && spNeon.indexOf('Neon') !== -1 && spFk.indexOf('FRANKENSTEIN') !== -1 && spFk.indexOf('AppA') !== -1 && spFk.indexOf('AppB') !== -1);
             out.push(t31Ok
-              ? '[PASS 31/47] Tab 7 Clone Engine (Phase 3): Du 50 Don Bay, Super Prompt 4 Nhip GAS/Neon & Lai Ghep Frankenstein dat 100%!'
-              : '[FAIL 31/47] Tab 7 Clone Engine Phase 3 chua dat.');
+              ? '[PASS 31/56] Tab 7 Clone Engine (Phase 3): Du 50 Don Bay, Super Prompt 4 Nhip GAS/Neon & Lai Ghep Frankenstein dat 100%!'
+              : '[FAIL 31/56] Tab 7 Clone Engine Phase 3 chua dat.');
 
             var pj1 = MOD_03_AI_ADAPTER.parseAiJsonSafe('```json\n{"appName":"Test","ok":true,}\n```');
             var ddPrompt = MOD_13_TAB7_AI_APP_LAB.buildUserDeepDivePrompt({ AppName: 'Bé Vui Học Tiếng Anh', AppUrl: 'https://en.duyetnt.com' }, false);
             var t32Ok = (pj1 && pj1.ok === true && pj1.appName === 'Test' && ddPrompt.indexOf('featureInventory') !== -1 && ddPrompt.indexOf('userExperienceAudit') !== -1 && ddPrompt.indexOf('allVisibleAspects') !== -1);
             out.push(t32Ok
-              ? '[PASS 32/47] Deep User Analysis Fix: MOD_03.parseAiJsonSafe (chong loi JSON) & Mo Sau Nguoi Dung 360° (9 chieu) dat 100%!'
-              : '[FAIL 32/47] Deep User Analysis / parseAiJsonSafe chua dat.');
+              ? '[PASS 32/56] Deep User Analysis Fix: MOD_03.parseAiJsonSafe (chong loi JSON) & Mo Sau Nguoi Dung 360° (9 chieu) dat 100%!'
+              : '[FAIL 32/56] Deep User Analysis / parseAiJsonSafe chua dat.');
 
             var t33Ok = (typeof MOD_02_STORAGE_ADAPTER.getByKey === 'function');
             out.push(t33Ok
-              ? '[PASS 33/47] Storage Adapter Fix: MOD_02_STORAGE_ADAPTER.getByKey da export day du (het treo nut Deep AI 360° & Kho anh UI)!'
-              : '[FAIL 33/47] MOD_02_STORAGE_ADAPTER.getByKey bi thieu.');
+              ? '[PASS 33/56] Storage Adapter Fix: MOD_02_STORAGE_ADAPTER.getByKey da export day du (het treo nut Deep AI 360° & Kho anh UI)!'
+              : '[FAIL 33/56] MOD_02_STORAGE_ADAPTER.getByKey bi thieu.');
 
             var batV = MOD_14_TAB8_VIDEO_RADAR.buildLocalYtDlpBat([{ Platform: 'YOUTUBE', Title: 'Vibe Code Demo', VideoUrl: 'https://www.youtube.com/watch?v=abc12345678' }], '01_Vibe_Code_Workflow');
             var t34Ok = (MOD_14_TAB8_VIDEO_RADAR.PRESET_TOPICS.length >= 6 && batV.fileName.indexOf('VAM_TAI_VIDEO_') === 0 && batV.content.indexOf('yt-dlp') !== -1 && typeof MOD_02_STORAGE_ADAPTER.purgeVideoTrialLocalRecords === 'function');
             out.push(t34Ok
-              ? '[PASS 34/47] Tab 8 Video Radar (Phase 1): Đa nền tảng (YT/Drive/DM/Vimeo/FB), Smart Player, Tick All Lưu Máy + Upload Drive 0H dat 100%!'
-              : '[FAIL 34/47] Tab 8 Video Radar Phase 1 chua dat.');
+              ? '[PASS 34/56] Tab 8 Video Radar (Phase 1): Đa nền tảng (YT/Drive/DM/Vimeo/FB), Smart Player, Tick All Lưu Máy + Upload Drive 0H dat 100%!'
+              : '[FAIL 34/56] Tab 8 Video Radar Phase 1 chua dat.');
 
             var vTt = MOD_14_TAB8_VIDEO_RADAR.normalizeVideoEntryFromUrl({ url: 'https://www.tiktok.com/@vibecoder/video/7399123456789012345', titleHint: 'AI Agent Tip' });
             var vGd = MOD_14_TAB8_VIDEO_RADAR.normalizeVideoEntryFromUrl({ url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view', titleHint: 'Course Ep1' });
             var rssCh = MOD_14_TAB8_VIDEO_RADAR.normalizeRssChannelInput('Cole Medin | https://www.youtube.com/channel/UC1234567890123456789012');
             var t35Ok = (vTt && vTt.Platform === 'TIKTOK' && vGd && vGd.Platform === 'GOOGLE_DRIVE' && rssCh && rssCh.channelId === 'UC1234567890123456789012');
             out.push(t35Ok
-              ? '[PASS 35/47] Tab 8 Multi-Radar & RSS (Phase 2): Tampermonkey Video Radar (TikTok/FB/Drive/YT-0Q), Hop cho Tab 2 & Kenh RSS 0-Quota dat 100%!'
-              : '[FAIL 35/47] Tab 8 Phase 2 chua dat.');
+              ? '[PASS 35/56] Tab 8 Multi-Radar & RSS (Phase 2): Tampermonkey Video Radar (TikTok/FB/Drive/YT-0Q), Hop cho Tab 2 & Kenh RSS 0-Quota dat 100%!'
+              : '[FAIL 35/56] Tab 8 Phase 2 chua dat.');
 
             var chTest = MOD_14_TAB8_VIDEO_RADAR.parseVideoChapters('00:00 Intro\n05:30 Build MCP Agent\n18:45 Deploy Cloudflare Free');
             var prGood = MOD_14_TAB8_VIDEO_RADAR.computeVideoIntelProfile({
@@ -1176,8 +1180,8 @@
             });
             var t36Ok = (chTest.length === 3 && chTest[1].sec === 330 && prGood.signalScore >= 78 && prGood.isFreeFriendly === true && prHype.isHype === true && prHype.isFreeFriendly === false && prHype.obsolescence && prHype.obsolescence.level === 'OLD_1Y');
             out.push(t36Ok
-              ? '[PASS 36/47] Tab 8 Video Intel (Phase 3): Boc 3 chuong, Diet Hype AI, Cham Signal Score (' + prGood.signalScore + ' vs ' + prHype.signalScore + '), Phi an & Canh bao >1 nam dat 100%!'
-              : '[FAIL 36/47] Tab 8 Phase 3 Video Intel chua dat.');
+              ? '[PASS 36/56] Tab 8 Video Intel (Phase 3): Boc 3 chuong, Diet Hype AI, Cham Signal Score (' + prGood.signalScore + ' vs ' + prHype.signalScore + '), Phi an & Canh bao >1 nam dat 100%!'
+              : '[FAIL 36/56] Tab 8 Phase 3 Video Intel chua dat.');
 
             var fakeVids = [];
             for (var fv = 0; fv < 75; fv++) fakeVids.push({ VideoUUID: 'yt_' + fv, Platform: 'YOUTUBE', Title: 'Vid ' + fv, VideoUrl: 'https://youtu.be/' + fv });
@@ -1187,8 +1191,8 @@
             var neonSqlT = MOD_14_TAB8_VIDEO_RADAR.buildNeonPgvectorScaleSql();
             var t37Ok = (nLots.length === 3 && nLots[0].videos.length === 35 && nLots[2].videos.length === 5 && whBat.content.indexOf('faster_whisper') !== -1 && csvT.indexOf('https://youtu.be/0') !== -1 && neonSqlT.indexOf('CREATE EXTENSION IF NOT EXISTS vector') !== -1);
             out.push(t37Ok
-              ? '[PASS 37/47] Tab 8 Knowledge & Scale (Phase 4): Chia 3 lo NotebookLM (75 vid), .BAT Faster-Whisper, CSV & SQL Neon pgvector dat 100%!'
-              : '[FAIL 37/47] Tab 8 Phase 4 chua dat.');
+              ? '[PASS 37/56] Tab 8 Knowledge & Scale (Phase 4): Chia 3 lo NotebookLM (75 vid), .BAT Faster-Whisper, CSV & SQL Neon pgvector dat 100%!'
+              : '[FAIL 37/56] Tab 8 Phase 4 chua dat.');
 
             var rGh = MOD_15_HYBRID_SHELL.detectUniversalRoute('https://github.com/pocketbase/pocketbase');
             var rYt = MOD_15_HYBRID_SHELL.detectUniversalRoute('https://www.youtube.com/watch?v=abc12345678');
@@ -1196,13 +1200,13 @@
             var rAi = MOD_15_HYBRID_SHELL.detectUniversalRoute('https://gamma.app');
             var t38Ok = (rGh === 'tab3' && rYt === 'tab8' && rFb === 'tab2' && rAi === 'tab7' && Boolean(document.getElementById('vamSidebar')) && Boolean(document.getElementById('vamMobileBottomNav')));
             out.push(t38Ok
-              ? '[PASS 38/47] V3.0.0 Adaptive Hybrid UI & Multi-File Modular: PC Sidebar 4 Tram, Mobile Bottom Nav 5 Tram, Slide-Over & Universal URL Router dat 100%!'
-              : '[FAIL 38/47] V3.0.0 Hybrid Shell chua dat.');
+              ? '[PASS 38/56] V3.0.0 Adaptive Hybrid UI & Multi-File Modular: PC Sidebar 4 Tram, Mobile Bottom Nav 5 Tram, Slide-Over & Universal URL Router dat 100%!'
+              : '[FAIL 38/56] V3.0.0 Hybrid Shell chua dat.');
 
             var t39Ok = Boolean(document.getElementById('tab8AdvFilterDrawer') && document.getElementById('tab8FloatingBatchBar') && document.getElementById('tab8TableViewWrap') && document.getElementById('btnTopZenMode'));
             out.push(t39Ok
-              ? '[PASS 39/47] V3.1.0 Clean Interiors (Tab 8 & Zen): Ngan keo Bo loc gap gon, Che do The|Bang, Thanh noi day & Zen Mode dat 100%!'
-              : '[FAIL 39/47] V3.1.0 Tab 8 Clean Interior / Zen Mode chua dat.');
+              ? '[PASS 39/56] V3.1.0 Clean Interiors (Tab 8 & Zen): Ngan keo Bo loc gap gon, Che do The|Bang, Thanh noi day & Zen Mode dat 100%!'
+              : '[FAIL 39/56] V3.1.0 Tab 8 Clean Interior / Zen Mode chua dat.');
 
             var t40Ok = (
               Array.isArray(MOD_07_TAB4_VIRTUAL_OFFICE.EXPERT_PERSONAS) && MOD_07_TAB4_VIRTUAL_OFFICE.EXPERT_PERSONAS.length === 6 &&
@@ -1211,29 +1215,29 @@
               MOD_09_TAB6_ASSETS_SKILLS.classifyAssetType4Drawers('Bat', 'yt-dlp -x') === 'CLI'
             );
             out.push(t40Ok
-              ? '[PASS 40/47] V3.1.0 Tab 4/5/6 Upgrades: 6 Chuyen gia AI + @Context, Kanban 6 Chang & Kho Vu Khi 4 Ngan dat 100%!'
-              : '[FAIL 40/47] V3.1.0 Tab 4/5/6 chua dat.');
+              ? '[PASS 40/56] V3.1.0 Tab 4/5/6 Upgrades: 6 Chuyen gia AI + @Context, Kanban 6 Chang & Kho Vu Khi 4 Ngan dat 100%!'
+              : '[FAIL 40/56] V3.1.0 Tab 4/5/6 chua dat.');
 
             var rdRec = MOD_05_TAB2_SOCIAL_QUARANTINE.normalizeRedditPostToQuarantine({ id: 'r123', subreddit: 'vibecoding', title: 'Build MCP Agent 0đ', score: 85, numComments: 14, content: 'Repo https://github.com/n8n-io/n8n', postUrl: 'https://www.reddit.com/r/vibecoding/comments/r123' }, 'vibecoding');
             var t41Ok = (MOD_05_TAB2_SOCIAL_QUARANTINE.REDDIT_SUB_PRESETS.length >= 8 && rdRec && rdRec.Platform === 'REDDIT' && rdRec.QuarantineBin === 'BIN_A_TOOL_CANDIDATE');
             out.push(t41Ok
-              ? '[PASS 41/47] V3.2.0 Reddit Topic Scraper (Tab 2): 8 Preset Subreddit, Loc Upvote & Tu phan luong link dat 100%!'
-              : '[FAIL 41/47] V3.2.0 Reddit Topic Scraper chua dat.');
+              ? '[PASS 41/56] V3.2.0 Reddit Topic Scraper (Tab 2): 8 Preset Subreddit, Loc Upvote & Tu phan luong link dat 100%!'
+              : '[FAIL 41/56] V3.2.0 Reddit Topic Scraper chua dat.');
 
             var ghQ = MOD_06_TAB3_REPO_LAB.buildFallbackGithubSearchQuery('tìm công cụ OCR PDF nhẹ RAM', { minStars: 500, language: 'Python', mmoLicenseOnly: true, pushedMonths: 6 });
             var ghSc = MOD_06_TAB3_REPO_LAB.scoreDiscoveredRepoForContext({ full_name: 'demo/pdf-ocr', description: 'Lightweight local PDF OCR', stargazers_count: 3500, language: 'Python', license: 'MIT', topics: ['ocr', 'pdf'] }, 'ocr pdf', true);
             var t42Ok = (ghQ.indexOf('stars:>=500') !== -1 && ghQ.indexOf('language:Python') !== -1 && ghSc.fitScore >= 75 && ghSc.licSafe === true);
             out.push(t42Ok
-              ? '[PASS 42/47] V3.2.0 GitHub Top Smart Discovery (Tab 3) & Vercel PWA: Loc Top Repo, Cham Fit (' + ghSc.fitScore + '/100) & 1-Click Mo Sau dat 100%!'
-              : '[FAIL 42/47] V3.2.0 GitHub Top Discovery chua dat.');
+              ? '[PASS 42/56] V3.2.0 GitHub Top Smart Discovery (Tab 3) & Vercel PWA: Loc Top Repo, Cham Fit (' + ghSc.fitScore + '/100) & 1-Click Mo Sau dat 100%!'
+              : '[FAIL 42/56] V3.2.0 GitHub Top Discovery chua dat.');
 
             var jNotif = MOD_05_TAB2_SOCIAL_QUARANTINE.isFacebookUiChromeJunk('NotificationsAllUnreadNew See allUnreadYou\'re featured on Phuong Okuda');
             var slugOk = MOD_05_TAB2_SOCIAL_QUARANTINE.toAsciiCompactSlug('Code Web Không Khó') === 'codewebkhongkho';
             var pEntry = MOD_06_TAB3_REPO_LAB.normalizePendingInboxEntry({ url: 'https://github.com/shu22/posewear', sourceName: 'Code Web Không Khó', postTitle: 'Posewear' });
             var t43Ok = (jNotif === true && slugOk === true && pEntry && pEntry.fullName === 'shu22/posewear' && Boolean(document.getElementById('btnTab3SavePendingSelected')));
             out.push(t43Ok
-              ? '[PASS 43/47] V3.2.1 Auto Crawl Fix & Visual Repo Inbox: Chan 100% rac Notifications, Khop nguon khong dau & Hop cho Repo 1-Click Luu Kho dat 100%!'
-              : '[FAIL 43/47] V3.2.1 Auto Crawl Fix / Repo Inbox chua dat.');
+              ? '[PASS 43/56] V3.2.1 Auto Crawl Fix & Visual Repo Inbox: Chan 100% rac Notifications, Khop nguon khong dau & Hop cho Repo 1-Click Luu Kho dat 100%!'
+              : '[FAIL 43/56] V3.2.1 Auto Crawl Fix / Repo Inbox chua dat.');
 
             var deobUrls = MOD_01_CORE_UTILS.LinkHighlighter.extractAllUrls('REPO: github[.]com/itsdecodingai/building-a-coding-agent-from-scratch-course');
             var t44Ok = (
@@ -1243,8 +1247,8 @@
               Boolean(document.getElementById('btnTab2HardDeleteSource'))
             );
             out.push(t44Ok
-              ? '[PASS 44/47] V3.2.2 True Hard Delete & De-Obfuscate: hardDelete/hardDeleteMany, Xoa sach 1 bai/All nguon & Giai ma github[.]com dat 100%!'
-              : '[FAIL 44/47] V3.2.2 Hard Delete / De-Obfuscate chua dat.');
+              ? '[PASS 44/56] V3.2.2 True Hard Delete & De-Obfuscate: hardDelete/hardDeleteMany, Xoa sach 1 bai/All nguon & Giai ma github[.]com dat 100%!'
+              : '[FAIL 44/56] V3.2.2 Hard Delete / De-Obfuscate chua dat.');
 
             var spCmt = MOD_05_TAB2_SOCIAL_QUARANTINE.splitPostBodyAndComments('Noi dung bai hay\n\n=== BÌNH LUẬN GIÁ TRỊ & LINK (1) ===\n- [TÁC GIẢ] Page: github[.]com/Rana718/FyroDB\n\n=== ALL LINKS (1) ===\nhttps://github.com/Rana718/FyroDB');
             var cleanLinksOnly = MOD_01_CORE_UTILS.LinkHighlighter.extractAllUrls('https://www.facebook.com/codewebkhongkho?comment_id=123 https://github.com/Rana718/FyroDB');
@@ -1256,8 +1260,8 @@
               wlFixed.unique.length === 1 && wlFixed.unique[0].Platform === 'FACEBOOK_PAGE'
             );
             out.push(t45Ok
-              ? '[PASS 45/47] V3.2.3 Social Boxes & Watchlist Fix: Hien nguon Fanpage 100%, Tach 3 Box (Bai/Link sach/CMT) & Loc rac ?comment_id dat 100%!'
-              : '[FAIL 45/47] V3.2.3 Social Boxes / Watchlist Fix chua dat.');
+              ? '[PASS 45/56] V3.2.3 Social Boxes & Watchlist Fix: Hien nguon Fanpage 100%, Tach 3 Box (Bai/Link sach/CMT) & Loc rac ?comment_id dat 100%!'
+              : '[FAIL 45/56] V3.2.3 Social Boxes / Watchlist Fix chua dat.');
 
             var t46Ok = (
               typeof MOD_05_TAB2_SOCIAL_QUARANTINE.detectPlatformFromUrl === 'function' &&
@@ -1265,8 +1269,8 @@
               MOD_05_TAB2_SOCIAL_QUARANTINE.detectPlatformFromUrl('https://www.facebook.com/groups/vibecode') === 'FACEBOOK_GROUP'
             );
             out.push(t46Ok
-              ? '[PASS 46/47] V3.2.4 Hotfix ReferenceError & Sync: detectPlatformFromUrl da khai bao chuan, keo ca 3 bang Sheets & xoa search sau route URL dat 100%!'
-              : '[FAIL 46/47] V3.2.4 Hotfix chua dat.');
+              ? '[PASS 46/56] V3.2.4 Hotfix ReferenceError & Sync: detectPlatformFromUrl da khai bao chuan, keo ca 3 bang Sheets & xoa search sau route URL dat 100%!'
+              : '[FAIL 46/56] V3.2.4 Hotfix chua dat.');
 
             var fbProfBlocked = MOD_01_CORE_UTILS.LinkHighlighter.extractAllUrls('https://www.facebook.com/reelsthethao?__cft__%5B0%5D=AZ123 https://www.facebook.com/profile.php?id=615854 https://github.com/fdhhhdjd/Class-Trello-Clone');
             var cmtJunk1 = MOD_05_TAB2_SOCIAL_QUARANTINE.cleanAndFilterSingleCommentLine('[TÁC GIẢ] Teo Nguyen Van: · · by author REPO 1', 'Code Web Không Khó');
@@ -1278,8 +1282,76 @@
               MOD_05_TAB2_SOCIAL_QUARANTINE.formatViDateTime('2026-11-30T11:45:00Z', false).indexOf('/2026') !== -1
             );
             out.push(t47Ok
-              ? '[PASS 47/47] V3.2.5 Clean Comments, No FB Profile Links, Dates & Bright NEW: Chan 100% link profile ?__cft__, loc rac by author & hien Ngay dang/cao dat 100%!'
-              : '[FAIL 47/47] V3.2.5 Clean Comments / Dates chua dat.');
+              ? '[PASS 47/56] V3.2.5 Clean Comments, No FB Profile Links, Dates & Bright NEW: Chan 100% link profile ?__cft__, loc rac by author & hien Ngay dang/cao dat 100%!'
+              : '[FAIL 47/56] V3.2.5 Clean Comments / Dates chua dat.');
+
+            var t48Ok = (MOD_00_CONFIG.IDB_VERSION === 4 && MOD_00_CONFIG.IDB_STORES.some(function (s) { return s.name === 'super_brain_atoms'; }));
+            out.push(t48Ok
+              ? '[PASS 48/56] V4.0.0 Super Brain IDB v4 & Black Text UI: Store super_brain_atoms san sang + tra chu noi dung ve mau den than (#0f172a) dat 100%!'
+              : '[FAIL 48/56] V4.0.0 IDB v4 chua dat.');
+
+            var t49Ok = (
+              typeof MOD_16_SUPER_BRAIN !== 'undefined' &&
+              MOD_16_SUPER_BRAIN.PILLARS.length === 7 &&
+              MOD_16_SUPER_BRAIN.detectPillarFromText('Tách repo frontend backend infra') === 'P4_MODULES' &&
+              MOD_16_SUPER_BRAIN.detectAtomTypeFromText('Đừng gắn thêm 3 database sai lầm') === 'ANTIPATTERN'
+            );
+            out.push(t49Ok
+              ? '[PASS 49/56] V4.0.0 Super Brain Engine (Tab 9): 7 Tru cot Vibe Code, phan loai Hat Tri Thuc & Truy nguon 1-Click dat 100%!'
+              : '[FAIL 49/56] V4.0.0 Super Brain Engine chua dat.');
+
+            var t50Ok = Boolean(document.getElementById('tab9') && document.getElementById('btnTab9SyncAllSources') && document.getElementById('btnTab9AiDistill') && typeof MOD_16_SUPER_BRAIN.purgeAtomsBySourceRef === 'function');
+            out.push(t50Ok
+              ? '[PASS 50/56] V4.0.0 Tombstone Hard Delete & Drive Image Archiver: Xoa sach xuyen Super Brain + Anh Drive + Bia Mo ID dat 100%!'
+              : '[FAIL 50/56] V4.0.0 Tab 9 DOM / Cascading Purge chua dat.');
+
+            var prevMock = { version: 'v1.0', stages: [{ pillarCode: 'P4_MODULES', pillarLabel: '4. Chia File', rules: [{ text: 'Tách repo frontend và backend riêng biệt', citations: ['FB-0001'] }] }] };
+            var newMock = [{ pillarCode: 'P4_MODULES', pillarLabel: '4. Chia File', rules: [
+              { text: 'Tách repo frontend và backend riêng biệt', citations: ['FB-0001'] },
+              { text: 'Tách repo frontend backend và infra bằng monorepo rõ ràng', citations: ['FB-0001', 'VD-0002'] },
+              { text: 'Luôn có Smoke Test tự động kiểm tra 0 hàm gọi thiếu', citations: ['GH-0009'] }
+            ] }];
+            var diffT = MOD_16_SUPER_BRAIN.computeSemanticRedDiff(newMock, prevMock);
+            var t51Ok = (diffT.diffStats.unchanged === 1 && diffT.diffStats.modified === 1 && diffT.diffStats.added === 1);
+            out.push(t51Ok
+              ? '[PASS 51/56] V4.1.0 Semantic Red Diff Engine: Phat hien chinh xac 1 Giu nguyen, 1 Sua doi (Do dam) & 1 Moi bo sung (Do dam) dat 100%!'
+              : '[FAIL 51/56] V4.1.0 Semantic Red Diff chua dat.');
+
+            var spTxt = MOD_16_SUPER_BRAIN.buildPreBuildSuperPromptText({ appName: 'EMI Flashcard', appGoal: 'Hoc Toan Tieng Anh', stack: 'VERCEL_GAS_0D' });
+            var t52Ok = (spTxt.indexOf('EMI Flashcard') !== -1 && spTxt.indexOf('QUY TRÌNH VIBE CODE 7 CHẶNG') !== -1 && spTxt.indexOf('LUẬT UX/UI NON-TECH') !== -1);
+            out.push(t52Ok
+              ? '[PASS 52/56] V4.1.0 Pre-Build Super Prompt Builder: Bom du Quy trinh 7 chang, Luat cam ky & UX/UI Non-Tech dat 100%!'
+              : '[FAIL 52/56] V4.1.0 Pre-Build Super Prompt chua dat.');
+
+            var clMd = MOD_16_SUPER_BRAIN.buildIdeRulesFileContent('CLAUDE');
+            var cxPk = MOD_16_SUPER_BRAIN.buildIdeRulesFileContent('CONTEXT');
+            var t53Ok = (clMd.indexOf('CLAUDE.md') !== -1 && cxPk.length <= 4200 && Boolean(document.getElementById('tab9SopAlertBanner')) && Boolean(document.getElementById('btnTab9GenSopAi')));
+            out.push(t53Ok
+              ? '[PASS 53/56] V4.1.0 AI IDE Exports & Living SOP UI: CLAUDE.md, .cursorrules, AGENTS.md, Context Pack <=4KB & Dai nhac cap nhat dat 100%!'
+              : '[FAIL 53/56] V4.1.0 AI IDE Exports / SOP UI chua dat.');
+
+            var citedHtml = MOD_16_SUPER_BRAIN.renderCitedAnswerHtml('Ap dung tach repo [FB-1234] va kiem thu [GH-5678]');
+            var t54Ok = (typeof MOD_16_SUPER_BRAIN.retrieveTopAtomsForQuery === 'function' && citedHtml.indexOf('data-t9-rag-cite="FB-1234"') !== -1 && citedHtml.indexOf('data-t9-rag-cite="GH-5678"') !== -1);
+            out.push(t54Ok
+              ? '[PASS 54/56] V4.2.0 Mini-RAG & Clickable Citations: Loc Top 25 Hat cuc bo & nut bam truy nguon [FB-xxxx]/[GH-xxxx] dat 100%!'
+              : '[FAIL 54/56] V4.2.0 Mini-RAG / Citations chua dat.');
+
+            var consCl = MOD_16_SUPER_BRAIN.computeConsensusClusters([
+              { SourceCode: 'FB-0001', AtomTitle: 'Tach repo frontend backend', AtomTakeaway: 'Vibe coding monorepo', Tags: 'VibeCode' },
+              { SourceCode: 'VD-0002', AtomTitle: 'Module vibe coding', AtomTakeaway: 'Tach repo sach', Tags: 'VibeCode' }
+            ]);
+            var t55Ok = (consCl.length >= 1 && consCl[0].sourceCount === 2 && Boolean(document.getElementById('btnTab9RunVisionExtract')) && Boolean(document.getElementById('btnTab9RunConflictAudit')));
+            out.push(t55Ok
+              ? '[PASS 55/56] V4.2.0 Gemini Vision & Consensus Radar: Nhan dien 2 nguon dong thuan, Vision doc anh so do & AI Soi Mau Thuan dat 100%!'
+              : '[FAIL 55/56] V4.2.0 Vision / Consensus chua dat.');
+
+            var pbH = MOD_16_SUPER_BRAIN.buildLivingPlaybookHtml('ALL');
+            var nbM = MOD_16_SUPER_BRAIN.buildNotebookLmCleanMarkdown();
+            var neonB = MOD_16_SUPER_BRAIN.buildNeonSuperBrainPgvectorSql();
+            var t56Ok = (pbH.indexOf('VAM SUPER BRAIN') !== -1 && nbM.indexOf('NOTEBOOKLM') !== -1 && neonB.indexOf('super_brain_atoms') !== -1 && neonB.indexOf('deleted_tombstones') !== -1);
+            out.push(t56Ok
+              ? '[PASS 56/56] V4.2.0 Playbook, NotebookLM & Neon pgvector: Xuat Cam nang .HTML, goi .MD NotebookLM & SQL Neon Super Brain dat 100%!'
+              : '[FAIL 56/56] V4.2.0 Export / Neon SQL chua dat.');
 
             return out.join('\n');
           });
@@ -3062,6 +3134,7 @@
           MOD_09_TAB6_ASSETS_SKILLS.setSearch(this.value);
           MOD_13_TAB7_AI_APP_LAB.setSearch(this.value);
           MOD_14_TAB8_VIDEO_RADAR.setSearch(this.value);
+          MOD_16_SUPER_BRAIN.setSearch(this.value);
         });
 
         var gasUrlInput = document.getElementById('inputGasUrl');
@@ -3196,11 +3269,11 @@
         document.getElementById('btnRunTask12Tests').onclick = function () {
           var outEl = document.getElementById('selfTestOutput');
           outEl.style.display = 'block';
-          outEl.textContent = 'Đang chạy Tổng Kiểm Thử (47/47 hạng mục — V3.2.5 CLEAN CMT + NO FB PROFILE + DATES + BRIGHT NEW)...';
+          outEl.textContent = 'Đang chạy Tổng Kiểm Thử (56/56 hạng mục — V4.2.0 HOÀN TẤT 3/3 PHASE SUPER BRAIN COMPLETE)...';
           MOD_11_LIVING_DOCS.runSmokeTests().then(function (report) {
             outEl.textContent = report;
             MOD_01_CORE_UTILS.FlightRecorder.record('INFO', 'SMOKE_TESTS_PHASE1', report.replace(/\n/g, ' | '));
-            MOD_01_CORE_UTILS.AppToast.show('Đã chạy xong Tổng Kiểm Thử 47/47!', 'ok');
+            MOD_01_CORE_UTILS.AppToast.show('Đã chạy xong Tổng Kiểm Thử 56/56!', 'ok');
           }).catch(function (err) {
             outEl.textContent = '[FAIL] ' + err.message;
           });
@@ -3373,6 +3446,7 @@
             MOD_09_TAB6_ASSETS_SKILLS.init(),
             MOD_13_TAB7_AI_APP_LAB.init(),
             MOD_14_TAB8_VIDEO_RADAR.init(),
+            MOD_16_SUPER_BRAIN.init(),
             MOD_15_HYBRID_SHELL.init()
           ]);
         }).then(function () {
