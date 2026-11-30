@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v3.2.0_VERCEL_PWA_REDDIT_GH',
+      BUILD_ID: 'VAM_v3.2.1_AUTO_CRAWL_REPO_INBOX',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 3,

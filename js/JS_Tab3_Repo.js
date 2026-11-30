@@ -26,6 +26,8 @@
         activeDetailTab: 'overview',
         installedLocalMap: {},
         pendingInboxUrls: [],
+        pendingCheckedMap: {},
+        pendingSearchQuery: '',
         pcEnv: null,
         recentIds: [],
         multiFilters: { mmoSafe: false, lightHw: false, hasWebUi: false, noHiddenCost: false, savedOnly: false, installedOnly: false }
@@ -818,11 +820,30 @@
       }
 
       /* === 1D. HOP CHO REPO MOI CHUA MO (TU DONG GOM TU TAB 2 SOCIAL RADAR) === */
+      function normalizePendingInboxEntry(rawEntry) {
+        if (!rawEntry) return null;
+        if (typeof rawEntry === 'string') {
+          var fn = parseGithubFullName(rawEntry);
+          if (!fn) return null;
+          return { url: 'https://github.com/' + fn, fullName: fn, sourceName: 'Tab 2 Social', postTitle: '', postUrl: '', addedAt: MOD_01_CORE_UTILS.nowIso().slice(0, 10) };
+        }
+        var fnObj = parseGithubFullName(rawEntry.url || rawEntry.fullName || '');
+        if (!fnObj) return null;
+        return {
+          url: 'https://github.com/' + fnObj,
+          fullName: fnObj,
+          sourceName: String(rawEntry.sourceName || 'Tab 2 Social').substring(0, 48),
+          postTitle: String(rawEntry.postTitle || '').substring(0, 90),
+          postUrl: String(rawEntry.postUrl || ''),
+          addedAt: String(rawEntry.addedAt || MOD_01_CORE_UTILS.nowIso().slice(0, 10))
+        };
+      }
+
       function loadPendingInboxUrls() {
         var raw = MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.TAB3_PENDING_REPOS, '[]');
         try {
           var arr = JSON.parse(raw);
-          state.pendingInboxUrls = Array.isArray(arr) ? arr : [];
+          state.pendingInboxUrls = Array.isArray(arr) ? arr.map(normalizePendingInboxEntry).filter(Boolean) : [];
         } catch (e) { state.pendingInboxUrls = []; }
         return state.pendingInboxUrls;
       }
@@ -831,38 +852,66 @@
         MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.TAB3_PENDING_REPOS, JSON.stringify(state.pendingInboxUrls || []));
       }
 
-      function registerIncomingPendingRepos(urlsList) {
+      function registerIncomingPendingRepos(urlsOrItems) {
         loadPendingInboxUrls();
         var analyzedMap = {};
         state.allRepos.forEach(function (r) { analyzedMap[String(r.RepoFullName || '').toLowerCase()] = true; });
-        var seen = {};
-        state.pendingInboxUrls.forEach(function (u) {
-          var fn = parseGithubFullName(u);
-          if (fn) seen[fn] = true;
-        });
+        var byFn = {};
+        state.pendingInboxUrls.forEach(function (it) { byFn[it.fullName.toLowerCase()] = it; });
 
         var added = 0;
-        (urlsList || []).forEach(function (rawU) {
-          var fn = parseGithubFullName(rawU);
-          if (fn && !analyzedMap[fn] && !seen[fn]) {
-            seen[fn] = true;
-            state.pendingInboxUrls.unshift('https://github.com/' + fn);
+        (urlsOrItems || []).forEach(function (rawU) {
+          var norm = normalizePendingInboxEntry(rawU);
+          if (!norm) return;
+          var key = norm.fullName.toLowerCase();
+          if (analyzedMap[key]) return;
+          if (!byFn[key]) {
+            byFn[key] = norm;
+            state.pendingInboxUrls.unshift(norm);
             added++;
+          } else {
+            if ((!byFn[key].postTitle && norm.postTitle) || (byFn[key].sourceName === 'Tab 2 Social' && norm.sourceName !== 'Tab 2 Social')) {
+              byFn[key].sourceName = norm.sourceName;
+              byFn[key].postTitle = norm.postTitle;
+              byFn[key].postUrl = norm.postUrl;
+            }
           }
         });
-        if (state.pendingInboxUrls.length > 40) state.pendingInboxUrls = state.pendingInboxUrls.slice(0, 40);
+        if (state.pendingInboxUrls.length > 150) state.pendingInboxUrls = state.pendingInboxUrls.slice(0, 150);
         if (added > 0) savePendingInboxUrls();
         renderPendingInboxStrip();
         return added;
       }
 
+      function savePendingReposToVault(itemsList) {
+        if (!itemsList || itemsList.length === 0) {
+          return MOD_01_CORE_UTILS.AppToast.show('Chưa chọn Repo nào trong Hộp Chờ để lưu!', 'warn');
+        }
+        var folderSel = document.getElementById('tab3PendingFolderSel');
+        var folderName = (folderSel && folderSel.value) || 'Chung (Đã Lưu)';
+        var entries = itemsList.map(function (it) {
+          return {
+            fullName: it.fullName,
+            url: it.url,
+            note: (it.sourceName ? ('[' + it.sourceName + '] ') : '') + (it.postTitle || 'Lưu nhanh từ Hộp Chờ GitHub'),
+            folder: folderName
+          };
+        });
+        var stat = upsertSavedVaultEntries(entries);
+        state.vaultOpen = true;
+        MOD_01_CORE_UTILS.AppToast.show('Đã LƯU +' + stat.added + ' Repo vào Kho Lưu Riêng (' + folderName + ' — bảo vệ 100% khỏi Xóa Trial)!', 'ok');
+        renderSavedVaultPanel();
+        renderPendingInboxStrip();
+        return stat;
+      }
+
       function renderPendingInboxStrip() {
         loadPendingInboxUrls();
+        loadSavedVault();
         var analyzedMap = {};
         state.allRepos.forEach(function (r) { analyzedMap[String(r.RepoFullName || '').toLowerCase()] = true; });
-        var cleanPending = state.pendingInboxUrls.filter(function (u) {
-          var fn = parseGithubFullName(u);
-          return fn && !analyzedMap[fn];
+        var cleanPending = state.pendingInboxUrls.filter(function (it) {
+          return it && it.fullName && !analyzedMap[it.fullName.toLowerCase()];
         });
         if (cleanPending.length !== state.pendingInboxUrls.length) {
           state.pendingInboxUrls = cleanPending;
@@ -884,10 +933,78 @@
           return;
         }
         strip.classList.add('visible');
-        pillsEl.innerHTML = cleanPending.slice(0, 12).map(function (u) {
-          var fn = parseGithubFullName(u) || u;
-          return '<span class="vam-link-pill-wrap vam-link-github"><a href="' + MOD_01_CORE_UTILS.escapeHtmlSafe(u) + '" target="_blank" rel="noopener">' + MOD_01_CORE_UTILS.escapeHtmlSafe(fn) + '</a></span>';
+
+        var q = String(state.pendingSearchQuery || '').trim().toLowerCase();
+        var visibleList = cleanPending.filter(function (it) {
+          if (!q) return true;
+          return (it.fullName + ' ' + it.sourceName + ' ' + it.postTitle).toLowerCase().indexOf(q) !== -1;
+        });
+
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+        if (visibleList.length === 0) {
+          pillsEl.innerHTML = '<div class="muted" style="font-size:12px;padding:6px;">Không có Repo nào trong Hộp Chờ khớp từ khóa "' + esc(q) + '".</div>';
+          return;
+        }
+
+        pillsEl.innerHTML = visibleList.slice(0, 60).map(function (it) {
+          var key = it.fullName.toLowerCase();
+          var isSaved = isRepoInSavedVault(it.fullName);
+          var isChk = Boolean(state.pendingCheckedMap[key]);
+          return '<div class="t3-pending-card ' + (isSaved ? 'is-saved' : '') + '">' +
+            '<div style="display:flex;align-items:flex-start;gap:7px;">' +
+              '<input type="checkbox" class="t3-pend-chk" data-pend-key="' + esc(key) + '"' + (isChk ? ' checked' : '') + ' style="margin-top:4px;">' +
+              '<div style="flex:1;min-width:0;">' +
+                '<a class="t3-pending-repo-link" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="Mở trực tiếp trang GitHub để kiểm tra ngay">' + esc(it.fullName) + ' ↗</a>' +
+                '<div class="muted" style="font-size:11px;margin-top:3px;">' +
+                  '<span class="badge" style="font-size:10px;padding:1px 5px;">' + esc(it.sourceName || 'Social') + '</span> ' +
+                  (it.addedAt ? ('<span>' + esc(it.addedAt) + '</span>') : '') +
+                '</div>' +
+                (it.postTitle ? ('<div class="muted" style="font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + esc(it.postTitle) + '">' + esc(it.postTitle) + '</div>') : '') +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;">' +
+              '<button type="button" class="btn ' + (isSaved ? 'btn-green' : '') + '" data-pend-save="' + esc(key) + '" style="padding:3px 8px;font-size:11px;font-weight:700;flex:1;">' + (isSaved ? '✓ Đã Lưu Kho' : '+ Lưu Kho') + '</button>' +
+              '<button type="button" class="btn btn-primary" data-pend-run="' + esc(key) + '" style="padding:3px 8px;font-size:11px;background:#7c3aed;border-color:#7c3aed;">Mổ Ngay</button>' +
+              '<button type="button" class="btn" data-pend-del="' + esc(key) + '" style="padding:3px 7px;font-size:11px;color:var(--red);" title="Bỏ Repo này khỏi Hộp Chờ">✕</button>' +
+            '</div>' +
+          '</div>';
         }).join('');
+
+        var chks = pillsEl.querySelectorAll('.t3-pend-chk');
+        for (var i = 0; i < chks.length; i++) {
+          chks[i].onchange = function () {
+            var k = this.getAttribute('data-pend-key');
+            if (this.checked) state.pendingCheckedMap[k] = true; else delete state.pendingCheckedMap[k];
+          };
+        }
+        var svBtns = pillsEl.querySelectorAll('[data-pend-save]');
+        for (var j = 0; j < svBtns.length; j++) {
+          svBtns[j].onclick = function () {
+            var k = this.getAttribute('data-pend-save');
+            var found = cleanPending.find(function (x) { return x.fullName.toLowerCase() === k; });
+            if (found) savePendingReposToVault([found]);
+          };
+        }
+        var rnBtns = pillsEl.querySelectorAll('[data-pend-run]');
+        for (var r = 0; r < rnBtns.length; r++) {
+          rnBtns[r].onclick = function () {
+            var k = this.getAttribute('data-pend-run');
+            var found = cleanPending.find(function (x) { return x.fullName.toLowerCase() === k; });
+            if (!found) return;
+            document.getElementById('repoBatchInput').value = found.url;
+            runBatchAnalyze();
+          };
+        }
+        var dlBtns = pillsEl.querySelectorAll('[data-pend-del]');
+        for (var d = 0; d < dlBtns.length; d++) {
+          dlBtns[d].onclick = function () {
+            var k = this.getAttribute('data-pend-del');
+            state.pendingInboxUrls = state.pendingInboxUrls.filter(function (x) { return x.fullName.toLowerCase() !== k; });
+            delete state.pendingCheckedMap[k];
+            savePendingInboxUrls();
+            renderPendingInboxStrip();
+          };
+        }
       }
 
       /* === 1E. PHASE 3 REPO MASTER ENGINES (18 TINH NANG CHUYEN SAU CHO LOW-TECH) === */
@@ -3505,12 +3622,37 @@
           MOD_01_CORE_UTILS.copyPlainText(txt, 'Đã Copy toàn bộ ' + state.savedVault.length + ' link trong Kho Repo Đã Lưu!');
         };
 
+        var pSearch = document.getElementById('tab3PendingSearchInp');
+        if (pSearch) {
+          pSearch.oninput = function () { state.pendingSearchQuery = this.value || ''; renderPendingInboxStrip(); };
+        }
+        var bPTickAll = document.getElementById('btnTab3PendingTickAll');
+        if (bPTickAll) {
+          bPTickAll.onclick = function () {
+            loadPendingInboxUrls().forEach(function (it) { state.pendingCheckedMap[it.fullName.toLowerCase()] = true; });
+            renderPendingInboxStrip();
+          };
+        }
+        var bPUntick = document.getElementById('btnTab3PendingUntickAll');
+        if (bPUntick) {
+          bPUntick.onclick = function () { state.pendingCheckedMap = {}; renderPendingInboxStrip(); };
+        }
+        var bSavePendSel = document.getElementById('btnTab3SavePendingSelected');
+        if (bSavePendSel) {
+          bSavePendSel.onclick = function () {
+            var allP = loadPendingInboxUrls();
+            var picked = allP.filter(function (it) { return Boolean(state.pendingCheckedMap[it.fullName.toLowerCase()]); });
+            savePendingReposToVault(picked.length > 0 ? picked : allP);
+          };
+        }
         var bAnPend = document.getElementById('btnTab3AnalyzePending');
         if (bAnPend) {
           bAnPend.onclick = function () {
-            loadPendingInboxUrls();
-            if (state.pendingInboxUrls.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Hộp chờ Repo đang trống.', 'info');
-            document.getElementById('repoBatchInput').value = state.pendingInboxUrls.slice(0, 15).join('\n');
+            var allP = loadPendingInboxUrls();
+            if (allP.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Hộp chờ Repo đang trống.', 'info');
+            var picked = allP.filter(function (it) { return Boolean(state.pendingCheckedMap[it.fullName.toLowerCase()]); });
+            var target = picked.length > 0 ? picked : allP;
+            document.getElementById('repoBatchInput').value = target.slice(0, 15).map(function (x) { return x.url; }).join('\n');
             runBatchAnalyze();
           };
         }
@@ -3518,13 +3660,15 @@
         if (bClrPend) {
           bClrPend.onclick = function () {
             state.pendingInboxUrls = [];
+            state.pendingCheckedMap = {};
             savePendingInboxUrls();
             renderPendingInboxStrip();
-            MOD_01_CORE_UTILS.AppToast.show('Đã xóa sạch Hộp Chờ Repo mới.', 'info');
+            MOD_01_CORE_UTILS.AppToast.show('Đã dọn sạch Hộp Chờ GitHub Repo.', 'info');
           };
         }
         MOD_01_CORE_UTILS.EventBus.on('REGISTER_PENDING_REPOS', function (payload) {
-          if (payload && Array.isArray(payload.urls)) registerIncomingPendingRepos(payload.urls);
+          if (payload && Array.isArray(payload.items) && payload.items.length > 0) registerIncomingPendingRepos(payload.items);
+          else if (payload && Array.isArray(payload.urls)) registerIncomingPendingRepos(payload.urls);
         });
 
         // Lang nghe su kien tu Tab 1 & Tab 2 gui link Repo sang Tab 3
@@ -3561,7 +3705,8 @@
         generateCheckPcEnvBat: generateCheckPcEnvBat,
         parsePcEnvReportText: parsePcEnvReportText,
         buildFallbackGithubSearchQuery: buildFallbackGithubSearchQuery,
-        scoreDiscoveredRepoForContext: scoreDiscoveredRepoForContext
+        scoreDiscoveredRepoForContext: scoreDiscoveredRepoForContext,
+        normalizePendingInboxEntry: normalizePendingInboxEntry
       };
     })();
     /* === MODULE MOD_06_TAB3_REPO_LAB END === */

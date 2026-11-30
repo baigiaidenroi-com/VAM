@@ -2338,3 +2338,80 @@
       color: #ffffff;
       border-color: #0f172a;
     }
+
+    /* =========================================================================
+     * V3.2.1: BOLD HIGHLIGHTED 5-COLOR LINKS & VISUAL SCALABLE GITHUB PENDING INBOX
+     * ========================================================================= */
+    .vam-link-inline {
+      display: inline-block;
+      padding: 1px 6px;
+      margin: 1px 1px;
+      border-radius: 5px;
+      font-weight: 800 !important;
+      text-decoration: underline !important;
+      text-underline-offset: 2px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .vam-link-github { background: #ede9fe !important; color: #5b21b6 !important; border: 1.5px solid #a855f7 !important; }
+    .vam-link-drive  { background: #dcfce7 !important; color: #14532d !important; border: 1.5px solid #22c55e !important; }
+    .vam-link-res    { background: #ffedd5 !important; color: #9a3412 !important; border: 1.5px solid #f97316 !important; }
+    .vam-link-video  { background: #fee2e2 !important; color: #991b1b !important; border: 1.5px solid #ef4444 !important; }
+    .vam-link-web    { background: #fef08a !important; color: #0f172a !important; border: 1.5px solid #eab308 !important; }
+
+    /* Visual Scalable Tab 3 GitHub Pending Repo Inbox */
+    .t3-pending-inbox {
+      background: #faf5ff !important;
+      border: 1.5px solid #c084fc !important;
+      border-radius: 10px !important;
+      padding: 12px 14px !important;
+      margin-bottom: 12px !important;
+    }
+    .t3-pending-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #d8b4fe;
+    }
+    .t3-pending-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 8px;
+      margin-top: 9px;
+      max-height: 295px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+    .t3-pending-card {
+      background: #ffffff;
+      border: 1px solid #d8b4fe;
+      border-left: 4px solid #7c3aed;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .t3-pending-card.is-saved {
+      border-left-color: #059669;
+      background: #f0fdf4;
+    }
+    .t3-pending-repo-link {
+      font-weight: 800;
+      font-size: 13px;
+      color: #5b21b6;
+      background: #ede9fe;
+      border: 1px solid #c084fc;
+      border-radius: 5px;
+      padding: 2px 7px;
+      text-decoration: underline;
+      display: inline-block;
+      word-break: break-all;
+    }
+    .t3-pending-repo-link:hover { background: #7c3aed; color: #ffffff; }
+    @media (max-width: 767px) {
+      .t3-pending-grid { grid-template-columns: 1fr !important; max-height: 360px; }
+    }

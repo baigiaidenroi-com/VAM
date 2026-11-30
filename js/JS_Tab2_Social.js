@@ -267,9 +267,9 @@
         }).catch(function () {});
       }
 
-      function pushNewGithubLinksToTab3Inbox(urlsList) {
-        if (!urlsList || urlsList.length === 0) return;
-        MOD_01_CORE_UTILS.EventBus.emit('REGISTER_PENDING_REPOS', { urls: urlsList });
+      function pushNewGithubLinksToTab3Inbox(urlsList, itemsMeta) {
+        if ((!urlsList || urlsList.length === 0) && (!itemsMeta || itemsMeta.length === 0)) return;
+        MOD_01_CORE_UTILS.EventBus.emit('REGISTER_PENDING_REPOS', { urls: urlsList || [], items: itemsMeta || [] });
       }
 
       function extractAllVideoUrlsFromEntries(entries) {
@@ -1152,13 +1152,59 @@
         );
       }
 
+      /* V3.2.1: Xoa dau tieng Viet tao slug so khop "Code Web Không Khó" === "codewebkhongkho" */
+      function toAsciiCompactSlug(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+      }
+
+      function isFacebookUiChromeJunk(txt) {
+        var t = String(txt || '').trim();
+        if (!t || t.length < 18) return true;
+        if (/^Notifications\s*All\s*Unread/i.test(t) || /See previous notifications/i.test(t)) return true;
+        if (/^Thông báo\s*Tất cả\s*Chưa đọc/i.test(t) || /Xem thông báo trước đó/i.test(t)) return true;
+        if (/You['’]re featured on .+ weekly engagement list/i.test(t) && /Unread/i.test(t)) return true;
+        return false;
+      }
+
+      function canonicalizeFbSourceUrlClient(rawUrl) {
+        var s = normalizeSocialUrl(rawUrl);
+        if (!s) return '';
+        var mPost = s.match(/^(https?:\/\/www\.facebook\.com\/[^\/]+)\/(?:posts|videos|reels|reel|photos|permalink)/i);
+        if (mPost) return mPost[1];
+        var mGrp = s.match(/^(https?:\/\/www\.facebook\.com\/groups\/[^\/]+)/i);
+        if (mGrp) return mGrp[1];
+        return s;
+      }
+
       function deduplicateWatchlistList(rows) {
         var byKey = {};
         var merged = [];
         var redundantIds = [];
 
+        var realPagesCount = (rows || []).filter(function (x) {
+          var n = String(x.SourceName || '').trim();
+          return n && !/^(facebook|threads|\(\d+\)\s*facebook)$/i.test(n);
+        }).length;
+
         (rows || []).forEach(function (w) {
-          var urlKey = w.SourceUrl ? ('u:' + normalizeSocialUrl(w.SourceUrl).toLowerCase()) : '';
+          var cleanNm = String(w.SourceName || '').replace(/^\(\d+\)\s*/, '').trim();
+          var canonU = canonicalizeFbSourceUrlClient(w.SourceUrl || '');
+          // Neu day la dong nguon gia "Facebook" (sinh ra do tab title cu) va da co nguon that -> tu bo qua/gop sach!
+          if (/^(facebook|threads)$/i.test(cleanNm) && (!canonU || /^https?:\/\/www\.facebook\.com\/?$/i.test(canonU)) && realPagesCount > 0) {
+            if (w.SourceUUID) redundantIds.push(w.SourceUUID);
+            return;
+          }
+          if (canonU) w.SourceUrl = canonU;
+          if (/^(facebook|threads)$/i.test(cleanNm) && canonU) {
+            var mp = canonU.match(/facebook\.com\/([^\/?#]+)/i);
+            if (mp) w.SourceName = 'Page: ' + mp[1];
+          }
+          var urlKey = canonU ? ('u:' + canonU.toLowerCase()) : '';
           var nameKey = 'n:' + String(w.SourceName || '').toLowerCase().replace(/\s+/g, ' ').trim();
           var key = (urlKey && byKey[urlKey]) ? urlKey : (byKey[nameKey] ? nameKey : (urlKey || nameKey));
 
@@ -1200,11 +1246,16 @@
           if (m) sSlug = m[1].toLowerCase();
         }
         var rName = String(rec.SourceName || rec.SourceTitle || '').toLowerCase().trim();
+        var rAuthor = String(rec.AuthorName || '').toLowerCase().trim();
         var rUrl = String(rec.PostUrl || rec.SourceUrl || '').toLowerCase();
         if (sUrl && rUrl && rUrl.indexOf(sUrl) !== -1) return true;
         if (sSlug && sSlug.length >= 4 && rUrl && rUrl.indexOf(sSlug) !== -1) return true;
         if (sName && rName && (rName === sName || rName.indexOf(sName) === 0 || sName.indexOf(rName) === 0)) return true;
         if (sSlug && sSlug.length >= 4 && rName && rName.indexOf(sSlug) !== -1) return true;
+        // So khop thong minh bo dau tieng Viet: "Code Web Không Khó" <-> "codewebkhongkho"!
+        var sAscii = toAsciiCompactSlug(sSlug || sName.replace(/^(page|group|profile|fb saved|threads):\s*/i, ''));
+        var rAsciiAll = toAsciiCompactSlug(rName + ' ' + rAuthor + ' ' + rUrl);
+        if (sAscii && sAscii.length >= 4 && rAsciiAll.indexOf(sAscii) !== -1) return true;
         return false;
       }
 
@@ -1404,7 +1455,14 @@
             });
             MOD_02_STORAGE_ADAPTER.bulkPut('social_watchlist', dedupedWl.unique).catch(function () {});
           }
-          state.quarantineAll = (res[1] || []).sort(function (a, b) {
+          var rawQuar = res[1] || [];
+          var cleanQuar = [];
+          rawQuar.forEach(function (qItem) {
+            if (isFacebookUiChromeJunk(qItem.PostPreview || '')) {
+              MOD_02_STORAGE_ADAPTER.softDelete('quarantine_items', qItem.ItemUUID).catch(function () {});
+            } else { cleanQuar.push(qItem); }
+          });
+          state.quarantineAll = cleanQuar.sort(function (a, b) {
             return String(b.CapturedAt || '').localeCompare(String(a.CapturedAt || ''));
           });
           state.socialCardsAll = (res[2] || []).filter(function (c) {
@@ -1424,23 +1482,48 @@
       }
 
       /* Gom toan bo link GitHub xuat hien trong cac bai dang hien thi -> 1-Click gui sang Tab 3 */
-      function extractAllGithubUrlsFromEntries(entries) {
+      function extractAllGithubMetaFromEntries(entries) {
         var found = [];
+        var seen = {};
         var ghRe = /(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/gi;
         (entries || []).forEach(function (entry) {
           var txt = '';
+          var srcName = '';
+          var postTitle = '';
+          var postUrl = '';
           if (entry.kind === 'APPROVED' && entry.data) {
             txt = String(entry.data.RawSourcePreview || '') + ' ' + String(entry.data.CoreSummary3Bullets || '') + ' ' + String(entry.data.SourceUrl || '');
+            srcName = String(entry.data.SourceTitle || 'Tab 2');
+            postTitle = String(entry.data.ConceptTitle || '').substring(0, 85);
+            postUrl = String(entry.data.SourceUrl || '');
           } else if (entry.data) {
             txt = String(entry.data.PostPreview || '') + ' ' + String(entry.data.DetectedToolOrRepoNames || '');
+            srcName = String(entry.data.SourceName || entry.data.AuthorName || 'Tab 2');
+            postTitle = String(entry.data.PostPreview || '').split(/\r?\n/)[0].substring(0, 85);
+            postUrl = String(entry.data.PostUrl || '');
           }
           var m;
           while ((m = ghRe.exec(txt)) !== null) {
-            var clean = 'https://github.com/' + m[1].replace(/\.git$/i, '').replace(/[),.;]+$/, '');
-            if (found.indexOf(clean) === -1) found.push(clean);
+            var fn = m[1].replace(/\.git$/i, '').replace(/[),.;]+$/, '');
+            var key = fn.toLowerCase();
+            if (!seen[key]) {
+              seen[key] = true;
+              found.push({
+                url: 'https://github.com/' + fn,
+                fullName: fn,
+                sourceName: srcName,
+                postTitle: postTitle,
+                postUrl: postUrl,
+                addedAt: MOD_01_CORE_UTILS.nowIso().slice(0, 10)
+              });
+            }
           }
         });
-        return found.slice(0, 15);
+        return found.slice(0, 60);
+      }
+
+      function extractAllGithubUrlsFromEntries(entries) {
+        return extractAllGithubMetaFromEntries(entries).map(function (x) { return x.url; });
       }
 
       function entryHasToolOrLink(entry) {
@@ -1724,8 +1807,9 @@
         });
 
         // Cap nhat danh sach link GitHub tim thay trong view hien tai -> bat nut 1-Click gui sang Tab 3!
-        state.currentGhUrls = extractAllGithubUrlsFromEntries(unifiedList);
-        if (state.currentGhUrls.length > 0) pushNewGithubLinksToTab3Inbox(state.currentGhUrls);
+        var ghMetaList = extractAllGithubMetaFromEntries(unifiedList);
+        state.currentGhUrls = ghMetaList.map(function (x) { return x.url; });
+        if (ghMetaList.length > 0) pushNewGithubLinksToTab3Inbox(state.currentGhUrls, ghMetaList);
         var aiAppUrlsFound = extractAllAiAppUrlsFromEntries(unifiedList);
         if (aiAppUrlsFound.length > 0) MOD_01_CORE_UTILS.EventBus.emit('REGISTER_PENDING_AI_APPS', { urls: aiAppUrlsFound });
         var videoItemsFound = extractAllVideoUrlsFromEntries(unifiedList);
@@ -2581,7 +2665,9 @@
         loadCustomKeywordRules: loadCustomKeywordRules,
         handleShortcutKey: handleShortcutKey,
         REDDIT_SUB_PRESETS: REDDIT_SUB_PRESETS,
-        normalizeRedditPostToQuarantine: normalizeRedditPostToQuarantine
+        normalizeRedditPostToQuarantine: normalizeRedditPostToQuarantine,
+        isFacebookUiChromeJunk: isFacebookUiChromeJunk,
+        toAsciiCompactSlug: toAsciiCompactSlug
       };
     })();
     /* === MODULE MOD_05_TAB2_SOCIAL_QUARANTINE END === */

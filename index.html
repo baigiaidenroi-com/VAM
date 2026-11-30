@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V3.2.0 Web/PWA)</title>
+  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V3.2.1 Web/PWA)</title>
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -88,7 +88,7 @@
         <div class="vam-top-title-wrap">
           <span class="vam-mobile-brand">⚡ VAM</span>
           <h1 id="vamTopPageTitle" class="vam-top-page-title">Học Tập &amp; Hành Động</h1>
-          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v3.2.0_VERCEL_PWA_REDDIT_GH</span>
+          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v3.2.1_AUTO_CRAWL_REPO_INBOX</span>
           <select id="workspaceSelect" class="ws-select" aria-label="Không gian làm việc">
             <option value="ws_it_mmo_default">Kho: IT &amp; MMO Chính</option>
           </select>
@@ -105,7 +105,7 @@
 
           <!-- MENU TRÀN GON SACH (CHUA CAC NUT HE THONG PHU -> KHONG LAM ROI THANH DINH!) -->
           <div id="vamTopOverflowPop" class="vam-overflow-pop">
-            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V3.2.0 VERCEL PWA)</div>
+            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V3.2.1 VERCEL PWA)</div>
             <button type="button" class="btn" id="btnTopRadar">📡 Mở Social Radar (Tab 2)</button>
             <button type="button" class="btn" id="btnOpenLog">📋 LOG (Hộp Đen) <span class="badge" id="badgeLogErrors" style="margin-left:auto;">0</span></button>
             <button type="button" class="btn" id="btnExport8in1">📦 Export 8-in-1 (Hồ Sơ)</button>
@@ -191,7 +191,7 @@
 
       <!-- Box 3: Tu kiem thu Task 1.2 & Trang thai Giai doan -->
       <div class="drawer-box">
-        <h3>3. Self-Test &amp; Security Gate (Tự Kiểm Thử 42/42 &amp; Bảo Mật V1.0)</h3>
+        <h3>3. Self-Test &amp; Security Gate (Tự Kiểm Thử 43/43 &amp; Bảo Mật V1.0)</h3>
         <p class="muted" style="margin:0 0 8px 0;">
           Chạy bộ kiểm thử tự động kiểm tra: IndexedDB 7 Stores, bảo toàn thẻ [ASSET_START]...[ASSET_END], Auto Key Scrubber che khóa trong Hộp Đen LOG, và bộ lọc chống XSS.
         </p>
@@ -200,7 +200,7 @@
             data-tip-title="Run Smoke Tests (Tổng Kiểm Thử Phase 1 — 6/6 Hạng Mục)"
             data-tip-what="Bộ kiểm thử tự động toàn bộ Xương Sống Phase 1 (runSmokeTests)."
             data-tip-task="Kiểm tra: IndexedDB 7 bảng, [ASSET_START], Auto Key Scrubber, XSS, AI Key Rotation 60s, và Xuất 8-in-1 + GPS Map."
-            data-tip-outcome="Hiện đủ 6/6 dòng [PASS] xác nhận hoàn tất 100% Phase 1 (Tag v0.1-skeleton).">Run Smoke Tests (Kiểm Thử 42/42)</button>
+            data-tip-outcome="Hiện đủ 6/6 dòng [PASS] xác nhận hoàn tất 100% Phase 1 (Tag v0.1-skeleton).">Run Smoke Tests (Kiểm Thử 43/43)</button>
 
           <button type="button" class="btn" id="btnSimulateError"
             data-tip-title="Test Log Scrubber (Thử Lỗi &amp; Bộ Che Khóa)"
@@ -980,19 +980,33 @@
         </div>
       </div>
 
-      <!-- HOP CHO REPO MOI CHUA MO (TU DONG GOM TU TAB 2 SOCIAL RADAR!) -->
+      <!-- HOP CHO GITHUB REPO TRUC QUAN & KHOA HOC (TU DONG GOM TU TAB 2 / REDDIT / VIDEO — BAM CHECK TRUC TIEP + 1-CLICK LUU KHO!) -->
       <div id="tab3PendingInboxStrip" class="t3-pending-inbox">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <div>
-            <span class="badge" style="background:#7c3aed;color:#fff;">HỘP CHỜ REPO MỚI TỪ FACEBOOK (<span id="tab3PendingInboxCount">0</span>)</span>
-            <span class="muted" style="margin-left:6px;">Hệ thống tự gom các link GitHub mới tinh chưa mổ từ Tab 2 về đây!</span>
+            <span class="badge" style="background:#7c3aed;color:#fff;font-size:11.5px;padding:3px 9px;">HỘP CHỜ GITHUB REPO (<span id="tab3PendingInboxCount">0</span>)</span>
+            <span class="muted" style="margin-left:6px;font-size:12px;">Tự động gom từ Tab 2 (FB/Reddit) &amp; Video — bấm trực tiếp link GitHub để check, bấm <strong>+ Lưu Kho</strong> hoặc <strong>Mổ Ngay</strong>!</span>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="btnTab3AnalyzePending" style="padding:5px 10px;font-size:11.5px;background:#7c3aed;border-color:#7c3aed;">Mổ Hàng Loạt Hộp Chờ</button>
-            <button type="button" class="btn" id="btnTab3ClearPending" style="padding:5px 8px;font-size:11px;">Xóa Hộp Chờ</button>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-green" id="btnTab3SavePendingSelected" style="padding:5px 10px;font-size:11.5px;font-weight:800;">+ Lưu Đã Chọn Vào Kho</button>
+            <button type="button" class="btn btn-primary" id="btnTab3AnalyzePending" style="padding:5px 10px;font-size:11.5px;background:#7c3aed;border-color:#7c3aed;">Mổ Đã Chọn / Hàng Loạt</button>
+            <button type="button" class="btn" id="btnTab3ClearPending" style="padding:5px 8px;font-size:11px;color:var(--red);">Dọn Hộp Chờ</button>
           </div>
         </div>
-        <div id="tab3PendingInboxPills" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;"></div>
+        <div class="t3-pending-toolbar">
+          <input id="tab3PendingSearchInp" type="text" class="text-input" style="max-width:230px;padding:4px 8px;font-size:11.5px;" placeholder="Tìm nhanh trong Hộp Chờ (tên repo / nguồn)...">
+          <select id="tab3PendingFolderSel" class="ws-select" style="max-width:195px;font-size:11.5px;" title="Chọn Thư Mục Dự Án khi bấm + Lưu Kho">
+            <option value="Chung (Đã Lưu)">Lưu vào: Chung (Đã Lưu)</option>
+            <option value="Bộ Vibe Code &amp; AI Agent">Lưu vào: Bộ Vibe Code &amp; AI Agent</option>
+            <option value="Bộ Video Remotion">Lưu vào: Bộ Video Remotion</option>
+            <option value="Bộ EdTech EMI/CLIL">Lưu vào: Bộ EdTech EMI/CLIL</option>
+            <option value="Bộ OCR Y Khoa">Lưu vào: Bộ OCR Y Khoa</option>
+            <option value="Bộ Tự Động Hóa">Lưu vào: Bộ Tự Động Hóa</option>
+          </select>
+          <button type="button" class="btn" id="btnTab3PendingTickAll" style="padding:4px 8px;font-size:11px;">Tick Tất Cả</button>
+          <button type="button" class="btn" id="btnTab3PendingUntickAll" style="padding:4px 8px;font-size:11px;">Bỏ Tick</button>
+        </div>
+        <div id="tab3PendingInboxPills" class="t3-pending-grid"></div>
       </div>
 
       <!-- THANH VUA XEM GAN DAY (4-5 REPO MOI XEM NHAY QUA LAI 1-CLICK) -->
