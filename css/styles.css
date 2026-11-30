@@ -2476,3 +2476,46 @@
       margin-top: 4px;
       font-size: 11px;
     }
+
+    /* V3.2.5: BRIGHT NEW BADGE + DARK BLUE POST BODY TEXT + DATES STRIP */
+    .badge-today-hot {
+      background: linear-gradient(135deg, #ef4444 0%, #f97316 100%) !important;
+      color: #ffffff !important;
+      font-size: 11px !important;
+      font-weight: 900 !important;
+      padding: 2px 8px !important;
+      border-radius: 999px !important;
+      letter-spacing: 0.4px;
+      box-shadow: 0 0 0 2px #fde047, 0 2px 6px rgba(239, 68, 68, 0.35);
+    }
+    .quar-card.is-brand-new {
+      border: 1.5px solid #f97316 !important;
+      border-left: 5px solid #ef4444 !important;
+      box-shadow: 0 3px 12px rgba(249, 115, 22, 0.12);
+    }
+    .quar-preview {
+      color: #1e3a8a !important;
+      font-weight: 500;
+      background: #f8fbff !important;
+      border: 1px solid #bfdbfe !important;
+      line-height: 1.58;
+    }
+    body.vam-dark .quar-preview {
+      color: #93c5fd !important;
+      background: #0f172a !important;
+      border-color: #1e3a8a !important;
+    }
+    .t2-date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .t2-date-pill.pub { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .t2-date-pill.cap { background: #f0fdf4; color: #047857; border-color: #a7f3d0; }

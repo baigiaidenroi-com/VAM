@@ -346,7 +346,59 @@
       }
 
       /* Tach phan [BINH_LUAN_GIA_TRI] ra khoi than bai de hien thi dep & bam nut "Luu Rieng 1 Binh Luan Hay"! */
-      function splitPostBodyAndComments(fullText) {
+      function formatViDateTime(isoStr, includeTime) {
+        var s = String(isoStr || '').trim();
+        if (!s) return '';
+        var d = new Date(s);
+        if (isNaN(d.getTime())) return s.slice(0, 10);
+        var pad = function (n) { return n < 10 ? ('0' + n) : String(n); };
+        var dPart = pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+        if (!includeTime) return dPart;
+        return dPart + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      /* Loc sach binh luan vo nghia & link profile FB tao lao (ap dung NGAY CA CHO BAI CU DA LUU!) */
+      function cleanAndFilterSingleCommentLine(rawLine, postAuthorHint) {
+        var ln = String(rawLine || '').replace(/^(?:\d+\.\s+|-\s+)/, '').trim();
+        if (!ln) return null;
+
+        // 1. Lay tat ca link HUU ICH THUC SU (da chan 100% link FB profile/?__cft__/comment_id!)
+        var usefulLinks = MOD_01_CORE_UTILS.LinkHighlighter.extractAllUrls(ln);
+
+        // 2. Xoa bo doan `| Links: ...` chua link FB profile rac, roi noi lai chi voi link HUU ICH!
+        var basePart = ln.replace(/\s*\|\s*Links:[\s\S]*$/i, '').trim();
+        // Xoa sach nhan cam xuc "· · by author", "· by author", so luot thich cuoi dong
+        basePart = basePart
+          .replace(/[·•]\s*[·•]?\s*(?:liked\s+)?by\s+author\b/gi, '')
+          .replace(/[·•]\s*[·•]?\s*(?:được\s+thích\s+)?bởi\s+tác\s+giả\b/gi, '')
+          .replace(/\s+\d{1,4}\s*$/, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
+        // 3. Tach tag + ten nguoi cmt + noi dung thuc
+        var m = basePart.match(/^(?:\[(TÁC GIẢ|CÓ LINK|Ý HAY)\]\s*)?([^:]{2,55}):\s*([\s\S]*)$/i);
+        var cmtAuthor = m ? m[2].replace(/\s*·\s*Author\b/i, '').trim() : '';
+        var cmtBody = m ? m[3].replace(/^[·•\s]*(?:Author|Tác giả)?\s*/i, '').trim() : basePart;
+
+        // Kiem tra lai co dung la tac gia that khong (khong bi lua boi "by author" cu!)
+        var srcAscii = toAsciiCompactSlug(String(postAuthorHint || '').replace(/\([^)]*\)/g, ''));
+        var cmtAscii = toAsciiCompactSlug(cmtAuthor);
+        var isRealAuthor = Boolean(srcAscii && cmtAscii && srcAscii.length >= 4 && (cmtAscii.indexOf(srcAscii) !== -1 || srcAscii.indexOf(cmtAscii) !== -1));
+
+        // 4. Loc triet de binh luan vo nghia neu KHONG co link huu ich!
+        if (usefulLinks.length === 0) {
+          var lowBody = cmtBody.toLowerCase().replace(/[^\w\s\u00C0-\u1EF9+]/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!lowBody || lowBody.length < 36) return null;
+          if (/^(?:repo|router|aigoat|prompt|skill|code|link|qt|ib|inbox|done|ok|oke|okay|thanks?|thank|thx|tks|hay|đỉnh|tuyệt|chấm|hóng|quan tâm|xin|\+1|respect|kkk+|haha+|hihi+)\b/i.test(lowBody) && lowBody.length < 68) return null;
+          if (/(?:\+1\s*respect|hay vậy|để ích quá|hữu ích quá|cảm ơn (?:thầy|ad|bạn|anh|bác)|okay\s*(?:r|rồi|thank)|thiếu cmt|đủ kpi|được đó phải ko|check ib|đã ib|xin link|cho mình xin|cho em xin|quan tâm ạ)/i.test(lowBody) && lowBody.length < 105) return null;
+        }
+
+        var tagOut = isRealAuthor ? '[TÁC GIẢ]' : (usefulLinks.length > 0 ? '[CÓ LINK]' : '[Ý HAY]');
+        var rebuilt = tagOut + ' ' + (cmtAuthor ? (cmtAuthor + ': ') : '') + cmtBody + (usefulLinks.length > 0 ? (' | Links: ' + usefulLinks.join(' , ')) : '');
+        return { text: rebuilt, isAuthor: isRealAuthor, hasLink: usefulLinks.length > 0 };
+      }
+
+      function splitPostBodyAndComments(fullText, postAuthorHint) {
         var txt = String(fullText || '');
         var markers = [
           txt.indexOf('=== BÌNH LUẬN GIÁ TRỊ'),
@@ -361,6 +413,7 @@
           .trim();
 
         var commentsArr = [];
+        var seenC = {};
         var idxCmtNew = txt.indexOf('=== BÌNH LUẬN GIÁ TRỊ');
         var idxCmtOld = txt.indexOf('[BINH_LUAN_GIA_TRI');
         var idxCmt = idxCmtNew !== -1 ? idxCmtNew : idxCmtOld;
@@ -373,7 +426,13 @@
             var ln = cLines[i].trim();
             if (!ln) continue;
             if (/^(?:\d+\.\s+|-\s+|\[TÁC GIẢ\]|\[CÓ LINK\]|\[Ý HAY\])/i.test(ln)) {
-              commentsArr.push(ln.replace(/^-\s+/, '').trim());
+              var cleaned = cleanAndFilterSingleCommentLine(ln, postAuthorHint);
+              if (!cleaned) continue;
+              var dk = cleaned.text.toLowerCase().substring(0, 70);
+              if (seenC[dk]) continue;
+              seenC[dk] = true;
+              if (cleaned.hasLink || cleaned.isAuthor) commentsArr.unshift(cleaned.text);
+              else commentsArr.push(cleaned.text);
             }
           }
         }
@@ -971,6 +1030,7 @@
                   RawSourcePreview: cleanTxt,
                   FeedOrder: Number(orig.FeedOrder || 0),
                   ArchiveUrl: orig.ArchiveUrl || '',
+                  PostPublishedAt: orig.PostPublishedAt || '',
                   CapturedAt: orig.CapturedAt || MOD_01_CORE_UTILS.nowIso()
                 });
                 orig.ReviewStatus = 'APPROVED';
@@ -2013,9 +2073,14 @@
           });
         }
 
-        // SAP XEP CHUAN 100% THU TU FACEBOOK TU TREN XUONG DUOI (#01 -> #02 -> #03 -> ... -> #15)!
+        // SAP XEP CHUAN MOI NHAT -> CU NHAT (Me moi cao nhat len tren cung; trong cung 1 phut/me xep #01 moi nhat -> #02 -> #03!)
         unifiedList.sort(function (a, b) {
-          if (a.dayKey !== b.dayKey) return b.dayKey.localeCompare(a.dayKey);
+          var aMin = String(a.tsKey || '').slice(0, 16); // Nhom theo tung phut cao (YYYY-MM-DDTHH:MM)
+          var bMin = String(b.tsKey || '').slice(0, 16);
+          if (aMin !== bMin) return bMin.localeCompare(aMin); // Moi cao nhat LUON len dau!
+          var aPub = String((a.data && a.data.PostPublishedAt) || '');
+          var bPub = String((b.data && b.data.PostPublishedAt) || '');
+          if (aPub && bPub && aPub !== bPub) return bPub.localeCompare(aPub);
           if (a.feedOrder !== b.feedOrder) return a.feedOrder - b.feedOrder;
           return b.tsKey.localeCompare(a.tsKey);
         });
@@ -2132,8 +2197,11 @@
               var card = entry.data;
               var isSeen = Boolean(state.seenPostMap[card.CardUUID]);
               var fullOriginal = cleanSocialPostText(card.RawSourcePreview || card.CoreSummary3Bullets || '');
-              var splitC = splitPostBodyAndComments(fullOriginal);
+              var splitC = splitPostBodyAndComments(fullOriginal, card.SourceTitle);
               var urlsAll = LH.extractAllUrls(fullOriginal);
+              var pubDateTxt = formatViDateTime(card.PostPublishedAt || '', false);
+              var capDateTxt = formatViDateTime(card.CapturedAt || card.CreatedAt || card.UpdatedAt || '', true);
+              var isBrandNew = Boolean(isToday && !isSeen);
               var aiSummary = cleanSocialPostText(card.CoreSummary3Bullets || '');
               var showAiStrip = Boolean(aiSummary && fullOriginal && aiSummary !== fullOriginal && fullOriginal.indexOf(aiSummary.substring(0, 60)) === -1);
               var cleanTitle = pickCleanTitle(card.ConceptTitle, splitC.mainBody, 'Bài viết hay');
@@ -2155,11 +2223,11 @@
                 : '';
 
               qHtml +=
-                '<div class="quar-card approved-card ' + (isSeen ? 'is-seen-card' : '') + '" data-seen-id="' + esc(card.CardUUID) + '">' +
+                '<div class="quar-card approved-card ' + (isBrandNew ? 'is-brand-new ' : '') + (isSeen ? 'is-seen-card' : '') + '" data-seen-id="' + esc(card.CardUUID) + '">' +
                   '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
                     '<div>' +
+                      (isBrandNew ? '<span class="badge-today-hot">★ NEW</span> ' : (isSeen ? '<span class="badge-seen-dim">✓ Đã xem</span> ' : '')) +
                       (entry.feedOrder < 999 ? '<span class="badge" style="background:#0f172a;color:#fde68a;">#' + (entry.feedOrder < 10 ? '0' + entry.feedOrder : entry.feedOrder) + '</span> ' : '') +
-                      (isToday && !isSeen ? '<span class="badge-today-hot">MỚI HÔM NAY</span> ' : (isSeen ? '<span class="badge-seen-dim">✓ Đã xem</span> ' : '')) +
                       '<span class="badge badge-green">ĐÃ VÀO TAB 1</span> ' +
                       '<span class="badge badge-blue">' + esc(card.CategoryCode || 'CAT_01') + '</span> ' +
                       '<strong>' + esc(cleanTitle) + '</strong>' +
@@ -2168,8 +2236,10 @@
                   '</div>' +
                   '<div class="t2-post-meta-pills">' +
                     '<span class="muted">Nguồn: <strong>' + esc(card.SourceTitle || '') + '</strong></span>' +
-                    '<span class="badge badge-blue">🔗 ' + urlsAll.length + ' Link</span>' +
-                    '<span class="badge ' + (splitC.comments.length > 0 ? 'badge-green' : '') + '">💬 ' + splitC.comments.length + ' Bình luận hay</span>' +
+                    '<span class="t2-date-pill pub">📅 Đăng: ' + esc(pubDateTxt || 'Chưa rõ') + '</span>' +
+                    '<span class="t2-date-pill cap">📥 Cào: ' + esc(capDateTxt || 'Hôm nay') + '</span>' +
+                    '<span class="badge badge-blue">🔗 ' + urlsAll.length + ' Link sạch</span>' +
+                    '<span class="badge ' + (splitC.comments.length > 0 ? 'badge-green' : '') + '">💬 ' + splitC.comments.length + ' CMT hữu ích</span>' +
                   '</div>' +
                   LH.renderQuickLinkStripHtml(urlsAll, card.SourceTitle) +
                   (showAiStrip ? ('<div class="t2-ai-summary-strip"><strong>Tóm tắt AI:</strong> ' + esc(aiSummary) + '</div>') : '') +
@@ -2190,8 +2260,11 @@
               var isSeenQ = Boolean(state.seenPostMap[it.ItemUUID]);
               var hasTools = Boolean(String(it.DetectedToolOrRepoNames || '').trim());
               var cleanQuarBody = cleanSocialPostText(it.PostPreview || '');
-              var splitQ = splitPostBodyAndComments(cleanQuarBody);
+              var splitQ = splitPostBodyAndComments(cleanQuarBody, it.SourceName || it.AuthorName);
               var urlsQ = LH.extractAllUrls(cleanQuarBody);
+              var pubDateQ = formatViDateTime(it.PostPublishedAt || '', false);
+              var capDateQ = formatViDateTime(it.CapturedAt || '', true);
+              var isBrandNewQ = Boolean(isToday && !isSeenQ);
 
               var cmtBoxQ = splitQ.comments.length > 0
                 ? '<div class="t2-cmt-box"><div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#1d4ed8;margin-bottom:4px;">' +
@@ -2209,11 +2282,11 @@
                 : '';
 
               qHtml +=
-                '<div class="quar-card ' + (isSel ? 'selected ' : '') + (isSeenQ ? 'is-seen-card' : '') + '" data-q-id="' + esc(it.ItemUUID) + '" data-seen-id="' + esc(it.ItemUUID) + '">' +
+                '<div class="quar-card ' + (isBrandNewQ ? 'is-brand-new ' : '') + (isSel ? 'selected ' : '') + (isSeenQ ? 'is-seen-card' : '') + '" data-q-id="' + esc(it.ItemUUID) + '" data-seen-id="' + esc(it.ItemUUID) + '">' +
                   '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
                     '<div>' +
+                      (isBrandNewQ ? '<span class="badge-today-hot">★ NEW</span> ' : (isSeenQ ? '<span class="badge-seen-dim">✓ Đã xem</span> ' : '')) +
                       (entry.feedOrder < 999 ? '<span class="badge" style="background:#0f172a;color:#fde68a;">#' + (entry.feedOrder < 10 ? '0' + entry.feedOrder : entry.feedOrder) + '</span> ' : '') +
-                      (isToday && !isSeenQ ? '<span class="badge-today-hot">MỚI HÔM NAY</span> ' : (isSeenQ ? '<span class="badge-seen-dim">✓ Đã xem</span> ' : '')) +
                       '<span class="badge ' + (it.QuarantineBin === 'LEAD_MAGNET' ? 'badge-blue' : 'badge-red') + '">' + (it.QuarantineBin === 'LEAD_MAGNET' ? 'CÓ CÔNG CỤ/REPO' : 'TIN RÁC') + '</span> ' +
                       '<strong>' + esc(it.SourceName || 'Social') + '</strong>' +
                       ' <span class="muted">— ' + esc(cleanAuthorDisplay(it.AuthorName || '')) + '</span>' +
@@ -2223,8 +2296,10 @@
                   LH.renderQuickLinkStripHtml(urlsQ, it.SourceName) +
                   (hasTools ? ('<div style="margin-top:4px;"><span class="badge badge-green">Phát hiện Tool/Repo: ' + esc(it.DetectedToolOrRepoNames) + '</span></div>') : '') +
                   '<div class="t2-post-meta-pills">' +
-                    '<span class="badge badge-blue">🔗 ' + urlsQ.length + ' Link</span>' +
-                    '<span class="badge ' + (splitQ.comments.length > 0 ? 'badge-green' : '') + '">💬 ' + splitQ.comments.length + ' Bình luận hay</span>' +
+                    '<span class="t2-date-pill pub">📅 Đăng: ' + esc(pubDateQ || 'Chưa rõ') + '</span>' +
+                    '<span class="t2-date-pill cap">📥 Cào: ' + esc(capDateQ || 'Hôm nay') + '</span>' +
+                    '<span class="badge badge-blue">🔗 ' + urlsQ.length + ' Link sạch</span>' +
+                    '<span class="badge ' + (splitQ.comments.length > 0 ? 'badge-green' : '') + '">💬 ' + splitQ.comments.length + ' CMT hữu ích</span>' +
                     '<span class="muted">Lý do: ' + esc(it.FilterReason || 'Chờ lọc') + '</span>' +
                   '</div>' +
                   '<div class="quar-preview" style="max-height:220px;">' + LH.renderInlineHighlightedHtml(splitQ.mainBody) + '</div>' +
@@ -2931,7 +3006,9 @@
         isFacebookUiChromeJunk: isFacebookUiChromeJunk,
         toAsciiCompactSlug: toAsciiCompactSlug,
         splitPostBodyAndComments: splitPostBodyAndComments,
-        detectPlatformFromUrl: detectPlatformFromUrl
+        detectPlatformFromUrl: detectPlatformFromUrl,
+        cleanAndFilterSingleCommentLine: cleanAndFilterSingleCommentLine,
+        formatViDateTime: formatViDateTime
       };
     })();
     /* === MODULE MOD_05_TAB2_SOCIAL_QUARANTINE END === */

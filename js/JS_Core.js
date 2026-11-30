@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v3.2.4_FIX_TAB2_SYNC',
+      BUILD_ID: 'VAM_v3.2.5_CLEAN_CMT_DATES_NEW',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 3,
@@ -519,10 +519,22 @@
         }
 
         function isFacebookInternalNoiseUrl(u) {
-          var s = String(u || '').toLowerCase();
-          if (/facebook\.com\/.*(?:\?comment_id=|&comment_id=|\/posts\/|\/permalink\/|\/photo|\/profile\.php|\/hashtag\/|\/events\/|\/sharer|\/login)/i.test(s)) return true;
-          if (/^https?:\/\/(?:www\.|m\.|web\.)?facebook\.com\/[a-z0-9._-]+\/?$/i.test(s)) return true;
-          return false;
+          var raw = String(u || '').trim();
+          if (!raw) return true;
+          var low = raw.toLowerCase();
+          if (low.indexOf('facebook.com') === -1 && low.indexOf('fb.com') === -1) return false;
+          // Chi cho phep link Facebook that su chua tai nguyen: /groups/<slug> (khong phai /user/) | /share/p/ | /watch/?v=
+          // CHAN 100% moi link trang ca nhan, tag nguoi cmt (?__cft__, profile.php, /reelsthethao, /codewebkhongkho?...)!
+          try {
+            var parsed = new URL(/^https?:\/\//i.test(raw) ? raw : ('https://' + raw));
+            var p = parsed.pathname.toLowerCase().replace(/\/+$/, '');
+            if (/^\/groups\/[^\/]+$/.test(p)) return false;
+            if (/^\/share\/p\/[^\/]+/.test(p)) return false;
+            if (/^\/watch$/.test(p) && parsed.searchParams.get('v')) return false;
+            return true;
+          } catch (e) {
+            return true;
+          }
         }
 
         function extractAllUrls(text, includeFbInternal) {
