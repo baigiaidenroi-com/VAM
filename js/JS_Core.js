@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v3.2.1_AUTO_CRAWL_REPO_INBOX',
+      BUILD_ID: 'VAM_v3.2.2_AUTO_RESUME_HARD_DELETE',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 3,
@@ -706,6 +706,32 @@
         });
       }
 
+      function hardDelete(storeName, id) {
+        if (!id) return Promise.resolve(false);
+        return openDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).delete(id);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function (ev) { reject(ev.target.error || new Error('Lỗi hardDelete IndexedDB.')); };
+          });
+        });
+      }
+
+      function hardDeleteMany(storeName, ids) {
+        var list = Array.isArray(ids) ? ids.filter(Boolean) : [];
+        if (list.length === 0) return Promise.resolve(0);
+        return openDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var tx = db.transaction(storeName, 'readwrite');
+            var os = tx.objectStore(storeName);
+            for (var i = 0; i < list.length; i++) os.delete(list[i]);
+            tx.oncomplete = function () { resolve(list.length); };
+            tx.onerror = function (ev) { reject(ev.target.error || new Error('Lỗi hardDeleteMany IndexedDB.')); };
+          });
+        });
+      }
+
       function softDelete(storeName, id) {
         return openDB().then(function (db) {
           return new Promise(function (resolve, reject) {
@@ -892,6 +918,8 @@
         getAll: getAll,
         getByKey: getByKey,
         softDelete: softDelete,
+        hardDelete: hardDelete,
+        hardDeleteMany: hardDeleteMany,
         purgeSocialLocalRecords: function (wipeWatchlist) {
           return openDB().then(function (db) {
             return new Promise(function (resolve, reject) {

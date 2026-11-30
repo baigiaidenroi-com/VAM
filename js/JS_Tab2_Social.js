@@ -1115,16 +1115,166 @@
         });
       }
 
+      /* V3.2.2: XOA SACH TRIET DE (APP IDB + CACHE LOCALSTORAGE + SHEETS + DRIVE 0E + DEDUP LOG) */
+      function scrubLinksFromLocalCaches(textBody, removedId) {
+        if (removedId && state.seenPostMap && state.seenPostMap[removedId]) {
+          delete state.seenPostMap[removedId];
+          try { MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.TAB2_SEEN_POSTS || 'vam_v1_tab2_seen_posts', JSON.stringify(state.seenPostMap)); } catch (e) {}
+        }
+        var urls = MOD_01_CORE_UTILS.LinkHighlighter.extractAllUrls(textBody || '');
+        if (urls.length === 0) return;
+        var lowSet = {};
+        urls.forEach(function (u) { lowSet[u.toLowerCase().replace(/\/+$/, '')] = true; });
+        try {
+          var pKey = MOD_00_CONFIG.STORAGE_KEYS.TAB3_PENDING_REPOS;
+          var pArr = JSON.parse(MOD_01_CORE_UTILS.safeStorage.get(pKey, '[]')) || [];
+          var pClean = pArr.filter(function (x) {
+            var uStr = (typeof x === 'string' ? x : (x && x.url) || '').toLowerCase().replace(/\/+$/, '');
+            return !lowSet[uStr];
+          });
+          if (pClean.length !== pArr.length) MOD_01_CORE_UTILS.safeStorage.set(pKey, JSON.stringify(pClean));
+        } catch (e2) {}
+      }
+
       function deleteQuarantineItem(item) {
         if (!item) return;
-        item.ReviewStatus = 'DELETED';
-        item.IsDeleted = true;
-        adjustSourceTrustOnReview(item.SourceName, false);
-        MOD_02_STORAGE_ADAPTER.put('quarantine_items', item).then(function () {
-          MOD_01_CORE_UTILS.AppToast.show('Đã xóa bài khỏi Khu Cách Ly (tự cập nhật độ uy tín nguồn).', 'ok');
+        var postUrl = String(item.PostUrl || '');
+        var cHash = String(item.ContentHash || '');
+        var archUrl = String(item.ArchiveUrl || '');
+        scrubLinksFromLocalCaches(item.PostPreview || '', item.ItemUUID);
+
+        // Xoa that trong IndexedDB (ca quarantine_items lan the knowledge_cards cung URL neu co!)
+        var matchingCardIds = (state.socialCardsAll || []).filter(function (c) {
+          return postUrl && c.SourceUrl && String(c.SourceUrl).toLowerCase() === postUrl.toLowerCase();
+        }).map(function (c) { return c.CardUUID; });
+
+        Promise.all([
+          MOD_02_STORAGE_ADAPTER.hardDelete('quarantine_items', item.ItemUUID),
+          MOD_02_STORAGE_ADAPTER.hardDeleteMany('knowledge_cards', matchingCardIds),
+          MOD_02_STORAGE_ADAPTER.callGasBackend({
+            action: 'hardDeleteSocialPost',
+            itemUuid: item.ItemUUID,
+            cardUuid: matchingCardIds[0] || '',
+            postUrl: postUrl,
+            contentHash: cHash,
+            archiveUrl: archUrl
+          }).catch(function () { return { ok: false }; })
+        ]).then(function (res) {
+          var srv = res[2] || {};
+          MOD_01_CORE_UTILS.AppToast.show(
+            'ĐÃ XÓA SẠCH BÀI VIẾT khỏi App, Cache, Sheets' + (srv.trashedDriveFiles > 0 ? (' & ' + srv.trashedDriveFiles + ' file Drive 0E') : ' & Drive') + '!',
+            'ok'
+          );
           reload();
+          if (typeof MOD_04_TAB1_KNOWLEDGE !== 'undefined' && MOD_04_TAB1_KNOWLEDGE.reload) MOD_04_TAB1_KNOWLEDGE.reload();
+          if (typeof MOD_06_TAB3_REPO_LAB !== 'undefined' && MOD_06_TAB3_REPO_LAB.reload) MOD_06_TAB3_REPO_LAB.reload();
           MOD_01_CORE_UTILS.EventBus.emit('DB_CHANGED');
-          MOD_02_STORAGE_ADAPTER.callGasBackend({ action: 'manageQuarantine', subAction: 'deleteOne', itemUuid: item.ItemUUID }).catch(function () {});
+        });
+      }
+
+      function hardDeleteApprovedSocialCard(card) {
+        if (!card) return;
+        var postUrl = String(card.SourceUrl || '');
+        var archUrl = String(card.ArchiveUrl || '');
+        var rawText = String(card.RawSourcePreview || card.CoreSummary3Bullets || '');
+        var cHash = computeContentHash120(rawText);
+        scrubLinksFromLocalCaches(rawText, card.CardUUID);
+
+        var matchingQIds = (state.quarantineAll || []).filter(function (q) {
+          return (postUrl && q.PostUrl && String(q.PostUrl).toLowerCase() === postUrl.toLowerCase())
+            || (cHash && q.ContentHash === cHash);
+        }).map(function (q) { return q.ItemUUID; });
+
+        Promise.all([
+          MOD_02_STORAGE_ADAPTER.hardDelete('knowledge_cards', card.CardUUID),
+          MOD_02_STORAGE_ADAPTER.hardDeleteMany('quarantine_items', matchingQIds),
+          MOD_02_STORAGE_ADAPTER.callGasBackend({
+            action: 'hardDeleteSocialPost',
+            cardUuid: card.CardUUID,
+            itemUuid: matchingQIds[0] || '',
+            postUrl: postUrl,
+            contentHash: cHash,
+            archiveUrl: archUrl
+          }).catch(function () { return { ok: false }; })
+        ]).then(function (res) {
+          var srv = res[2] || {};
+          MOD_01_CORE_UTILS.AppToast.show(
+            'ĐÃ XÓA SẠCH BÀI ĐÃ DUYỆT khỏi Tab 1, Tab 2, Cache, Sheets' + (srv.trashedDriveFiles > 0 ? (' & ' + srv.trashedDriveFiles + ' file Drive 0E') : ' & Drive') + '!',
+            'ok'
+          );
+          reload();
+          if (typeof MOD_04_TAB1_KNOWLEDGE !== 'undefined' && MOD_04_TAB1_KNOWLEDGE.reload) MOD_04_TAB1_KNOWLEDGE.reload();
+          if (typeof MOD_06_TAB3_REPO_LAB !== 'undefined' && MOD_06_TAB3_REPO_LAB.reload) MOD_06_TAB3_REPO_LAB.reload();
+          MOD_01_CORE_UTILS.EventBus.emit('DB_CHANGED');
+        });
+      }
+
+      function openHardDeleteSourceAllModal(srcObj) {
+        if (!srcObj) return MOD_01_CORE_UTILS.AppToast.show('Hãy chọn 1 nguồn cụ thể trước!', 'warn');
+        var qIds = (state.quarantineAll || []).filter(function (q) { return doesRecordBelongToSource(q, srcObj); }).map(function (q) { return q.ItemUUID; });
+        var cIds = (state.socialCardsAll || []).filter(function (c) { return doesRecordBelongToSource(c, srcObj); }).map(function (c) { return c.CardUUID; });
+        var totalCnt = qIds.length + cIds.length;
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+
+        MOD_01_CORE_UTILS.AppModal.open({
+          title: 'XÓA SẠCH ALL BÀI — ' + srcObj.SourceName,
+          bodyHtml:
+            '<p style="margin-top:0;color:#b91c1c;font-weight:800;">Thao tác này sẽ XÓA SẠCH NHƯ CHƯA TỒN TẠI toàn bộ dữ liệu của nguồn "' + esc(srcObj.SourceName) + '":</p>' +
+            '<ul style="font-size:13px;padding-left:18px;margin:6px 0;">' +
+              '<li>Xóa sạch <strong>' + totalCnt + ' bài viết</strong> (' + cIds.length + ' bài đã vào Tab 1 + ' + qIds.length + ' bài trong Khu Cách Ly) khỏi IndexedDB &amp; Cache trình duyệt.</li>' +
+              '<li>Xóa sạch toàn bộ dòng của nguồn này trên <strong>Google Sheets</strong> (Tab 1, Tab 3 &amp; Reset sạch lịch sử chống trùng DedupLog để có thể cào mới lại 100%).</li>' +
+              '<li>Chuyển toàn bộ thư mục &amp; file lưu trữ của nguồn này trong <strong>Google Drive (0E_SOCIAL_ARCHIVE)</strong> vào Thùng rác Drive!</li>' +
+            '</ul>' +
+            '<label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;cursor:pointer;">' +
+              '<input type="checkbox" id="chkHardDelSourceRowToo"> Xóa luôn cả dòng nguồn "' + esc(srcObj.SourceName) + '" khỏi Danh Sách Theo Dõi bên trái' +
+            '</label>',
+          buttons: [
+            { label: 'Hủy', cls: 'btn', onClick: function () { MOD_01_CORE_UTILS.AppModal.close(); } },
+            {
+              label: 'XÓA SẠCH 100% MỌI NƠI',
+              cls: 'btn btn-red',
+              onClick: function () {
+                var delSrcToo = Boolean(document.getElementById('chkHardDelSourceRowToo') && document.getElementById('chkHardDelSourceRowToo').checked);
+                MOD_01_CORE_UTILS.AppModal.close();
+                MOD_01_CORE_UTILS.AppToast.show('Đang dọn sạch toàn bộ bài của "' + srcObj.SourceName + '" trên App, Sheets & Drive 0E...', 'info');
+
+                // Scrub links cua nguon nay khoi Pending Repo / Seen Cache
+                (state.quarantineAll || []).forEach(function (q) { if (doesRecordBelongToSource(q, srcObj)) scrubLinksFromLocalCaches(q.PostPreview || '', q.ItemUUID); });
+                (state.socialCardsAll || []).forEach(function (c) { if (doesRecordBelongToSource(c, srcObj)) scrubLinksFromLocalCaches(c.RawSourcePreview || '', c.CardUUID); });
+
+                var wlJob = delSrcToo
+                  ? MOD_02_STORAGE_ADAPTER.hardDelete('social_watchlist', srcObj.SourceUUID)
+                  : (function () {
+                      srcObj.TotalCollected = 0; srcObj.SpamCount = 0; srcObj.LastPostId = ''; srcObj.DedupHashLogJson = '{"ids":[],"hashes":[]}';
+                      return MOD_02_STORAGE_ADAPTER.put('social_watchlist', srcObj);
+                    })();
+
+                Promise.all([
+                  MOD_02_STORAGE_ADAPTER.hardDeleteMany('quarantine_items', qIds),
+                  MOD_02_STORAGE_ADAPTER.hardDeleteMany('knowledge_cards', cIds),
+                  wlJob,
+                  MOD_02_STORAGE_ADAPTER.callGasBackend({
+                    action: 'hardDeleteSocialSourceAll',
+                    sourceUuid: srcObj.SourceUUID,
+                    sourceName: srcObj.SourceName,
+                    sourceUrl: srcObj.SourceUrl || '',
+                    deleteSourceToo: delSrcToo
+                  }).catch(function () { return { ok: false }; })
+                ]).then(function (res) {
+                  var srv = res[3] || {};
+                  if (delSrcToo && state.selectedSourceId === srcObj.SourceUUID) state.selectedSourceId = 'ALL';
+                  MOD_01_CORE_UTILS.AppToast.show(
+                    'HOÀN TẤT XÓA SẠCH "' + srcObj.SourceName + '"! (App: ' + totalCnt + ' bài | Drive 0E: ' + Number(srv.trashedDriveItems || 0) + ' mục đã dọn sạch như chưa tồn tại!)',
+                    'ok'
+                  );
+                  reload();
+                  if (typeof MOD_04_TAB1_KNOWLEDGE !== 'undefined' && MOD_04_TAB1_KNOWLEDGE.reload) MOD_04_TAB1_KNOWLEDGE.reload();
+                  if (typeof MOD_06_TAB3_REPO_LAB !== 'undefined' && MOD_06_TAB3_REPO_LAB.reload) MOD_06_TAB3_REPO_LAB.reload();
+                  MOD_01_CORE_UTILS.EventBus.emit('DB_CHANGED');
+                });
+              }
+            }
+          ]
         });
       }
 
@@ -1635,6 +1785,11 @@
           }
         }
         if (btnShowAll) btnShowAll.style.display = selSrc ? 'inline-flex' : 'none';
+        var btnHdSrc = document.getElementById('btnTab2HardDeleteSource');
+        if (btnHdSrc) {
+          btnHdSrc.style.display = selSrc ? 'inline-flex' : 'none';
+          btnHdSrc.onclick = function () { if (selSrc) openHardDeleteSourceAllModal(selSrc); };
+        }
 
         var btnAll = document.getElementById('btnBinAll');
         var btnAppr = document.getElementById('btnBinApproved');
@@ -1705,6 +1860,7 @@
                         }).join('') +
                       '</select>' +
                       '<button type="button" class="btn" data-wl-toggle="' + srcUid + '" data-wl-stop="1" style="padding:3px 7px;font-size:11px;">' + (active ? 'Đang Bật' : 'Đang Tắt') + '</button>' +
+                      '<button type="button" class="btn btn-red" data-wl-wipe="' + srcUid + '" data-wl-stop="1" style="padding:3px 7px;font-size:11px;" title="Xóa sạch 100% bài viết của nguồn này trên App, Sheets &amp; Drive 0E">Xóa ALL Bài</button>' +
                       '<button type="button" class="btn" data-wl-del="' + srcUid + '" data-wl-stop="1" style="padding:3px 7px;font-size:11px;">Xóa</button>' +
                     '</div>' +
                   '</div>';
@@ -1731,6 +1887,15 @@
                 if (!s) return;
                 s.Platform = this.value;
                 MOD_02_STORAGE_ADAPTER.put('social_watchlist', s).then(reload);
+              };
+            }
+            var wlWipes = wlBox.querySelectorAll('[data-wl-wipe]');
+            for (var ww = 0; ww < wlWipes.length; ww++) {
+              wlWipes[ww].onclick = function (ev) {
+                ev.stopPropagation();
+                var uid = this.getAttribute('data-wl-wipe');
+                var sObj = state.watchlist.find(function (x) { return x.SourceUUID === uid; });
+                if (sObj) openHardDeleteSourceAllModal(sObj);
               };
             }
             var tBtns = wlBox.querySelectorAll('[data-wl-toggle]');
@@ -1960,6 +2125,7 @@
                     '<button type="button" class="btn" data-cb-buster="' + i + '" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;">' + (isClickbaitNoLink ? 'AI Phá Clickbait' : 'AI Tạo Bản Bổ Sung') + '</button>' +
                     (card.ArchiveUrl ? '<a class="btn btn-green" href="' + esc(card.ArchiveUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Mở Drive 0E</a>' : '') +
                     (card.SourceUrl ? '<a class="btn" href="' + esc(card.SourceUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Bài Gốc</a>' : '') +
+                    '<button type="button" class="btn btn-red" data-hard-del-appr="' + i + '">Xóa Sạch</button>' +
                   '</div>' +
                 '</div>';
             } else {
@@ -2007,7 +2173,7 @@
                     '<button type="button" class="btn" data-cb-buster="' + i + '" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;">AI Phá Clickbait</button>' +
                     (it.ArchiveUrl ? '<a class="btn btn-green" href="' + esc(it.ArchiveUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Mở Drive 0E</a>' : '') +
                     (it.PostUrl ? '<a class="btn" href="' + esc(it.PostUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Bài Gốc</a>' : '') +
-                    '<button type="button" class="btn btn-red" data-q-del="' + i + '">Xóa [D]</button>' +
+                    '<button type="button" class="btn btn-red" data-q-del="' + i + '">Xóa Sạch [D]</button>' +
                   '</div>' +
                 '</div>';
             }
@@ -2015,6 +2181,15 @@
           qBox.innerHTML = qHtml;
         }
 
+        var hdApprBtns = qBox.querySelectorAll('[data-hard-del-appr]');
+        for (var hd = 0; hd < hdApprBtns.length; hd++) {
+          hdApprBtns[hd].onclick = function (ev) {
+            ev.stopPropagation();
+            var idx = Number(this.getAttribute('data-hard-del-appr'));
+            var ent = pageEntries[idx];
+            if (ent && ent.kind === 'APPROVED' && ent.data) hardDeleteApprovedSocialCard(ent.data);
+          };
+        }
         var jumpBtns = qBox.querySelectorAll('[data-jump-t1]');
         for (var jb = 0; jb < jumpBtns.length; jb++) {
           jumpBtns[jb].onclick = function () {
