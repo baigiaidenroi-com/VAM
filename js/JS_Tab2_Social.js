@@ -1006,7 +1006,11 @@
       /* Nem hang loat link vao Watchlist: Tu nhan dien 5 nhom, chong trung URL, tu khoi tao Auto Trust Score */
       function importBulkWatchlistLinks() {
         var ta = document.getElementById('wlBulkInput');
-        var raw = ta ? ta.value : '';
+        var raw = ta ? String(ta.value || '').trim() : '';
+        if (!raw) {
+          var qOne = document.getElementById('wlQuickSingleInput');
+          if (qOne && String(qOne.value || '').trim()) { raw = String(qOne.value || '').trim(); qOne.value = ''; }
+        }
         var parsed = parseBulkSocialLinks(raw);
         if (parsed.length === 0) {
           return MOD_01_CORE_UTILS.AppToast.show('Không tìm thấy link Facebook hoặc Threads hợp lệ nào! (Bấm "Link Mẫu" để xem ví dụ).', 'warn');
@@ -1344,6 +1348,15 @@
         return s;
       }
 
+      function detectPlatformFromUrl(rawUrl) {
+        var u = String(rawUrl || '').toLowerCase();
+        if (u.indexOf('threads.') !== -1) return 'THREADS';
+        if (u.indexOf('/groups/') !== -1) return 'FACEBOOK_GROUP';
+        if (u.indexOf('/saved') !== -1) return 'FACEBOOK_SAVED';
+        if (u.indexOf('profile.php') !== -1) return 'FACEBOOK_PROFILE';
+        return 'FACEBOOK_PAGE';
+      }
+
       function deduplicateWatchlistList(rows) {
         var byKey = {};
         var merged = [];
@@ -1466,27 +1479,44 @@
         if (!isSilentBackground && btn) { btn.disabled = true; btn.textContent = 'Đang đồng bộ...'; }
 
         return MOD_02_STORAGE_ADAPTER.callGasBackend({
-          action: 'syncData', mode: 'pull', stores: ['social_watchlist', 'quarantine_items']
+          action: 'syncData', mode: 'pull', stores: ['social_watchlist', 'quarantine_items', 'knowledge_cards']
         }).then(function (res) {
           if (!res || !res.ok) throw new Error((res && res.error) || 'Không kéo được dữ liệu từ Sheets.');
-          var wl = (res.data && res.data.social_watchlist) || [];
+          var wlRaw = (res.data && res.data.social_watchlist) || [];
+          var wl = wlRaw.map(function (w) {
+            var copy = Object.assign({}, w);
+            var rp = String(copy.Platform || '').toUpperCase().trim();
+            if (PLATFORM_ORDER.indexOf(rp) === -1) copy.Platform = detectPlatformFromUrl(copy.SourceUrl || '');
+            return copy;
+          });
           var qi = (res.data && res.data.quarantine_items) || [];
+          var kc = (res.data && res.data.knowledge_cards) || [];
 
           return Promise.all([
             MOD_02_STORAGE_ADAPTER.getAll('quarantine_items', true),
-            MOD_02_STORAGE_ADAPTER.getAll('social_watchlist', false)
+            MOD_02_STORAGE_ADAPTER.getAll('social_watchlist', false),
+            MOD_02_STORAGE_ADAPTER.getAll('knowledge_cards', true)
           ]).then(function (localCur) {
             var localQMap = {};
             (localCur[0] || []).forEach(function (x) { localQMap[x.ItemUUID] = x; });
+            var localKMap = {};
+            (localCur[2] || []).forEach(function (x) { localKMap[x.CardUUID] = x; });
+
             var newlyArrivedQ = qi.filter(function (srvItem) {
+              if (!srvItem || !srvItem.ItemUUID || isFacebookUiChromeJunk(srvItem.PostPreview || '')) return false;
               var local = localQMap[srvItem.ItemUUID];
               if (!local) return String(srvItem.ReviewStatus || 'PENDING').toUpperCase() === 'PENDING';
               return false;
+            });
+            var newlyArrivedK = kc.filter(function (srvCard) {
+              if (!srvCard || !srvCard.CardUUID) return false;
+              return !localKMap[srvCard.CardUUID];
             });
 
             var putTasks = [];
             if (wl.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('social_watchlist', wl));
             if (newlyArrivedQ.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('quarantine_items', newlyArrivedQ));
+            if (newlyArrivedK.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('knowledge_cards', newlyArrivedK));
 
             return Promise.all(putTasks).then(function () {
               if (isSilentBackground && newlyArrivedQ.length === 0) {
@@ -1583,7 +1613,8 @@
         if (!box) return;
         var counts = {};
         state.watchlist.forEach(function (w) {
-          var p = w.Platform || 'FACEBOOK_PAGE';
+          var p = String(w.Platform || '').toUpperCase();
+          if (PLATFORM_ORDER.indexOf(p) === -1) p = detectPlatformFromUrl(w.SourceUrl || '');
           counts[p] = (counts[p] || 0) + 1;
         });
 
@@ -2899,7 +2930,8 @@
         normalizeRedditPostToQuarantine: normalizeRedditPostToQuarantine,
         isFacebookUiChromeJunk: isFacebookUiChromeJunk,
         toAsciiCompactSlug: toAsciiCompactSlug,
-        splitPostBodyAndComments: splitPostBodyAndComments
+        splitPostBodyAndComments: splitPostBodyAndComments,
+        detectPlatformFromUrl: detectPlatformFromUrl
       };
     })();
     /* === MODULE MOD_05_TAB2_SOCIAL_QUARANTINE END === */

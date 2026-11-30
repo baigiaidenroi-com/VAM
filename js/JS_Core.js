@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v3.2.3_SOCIAL_BOXES_FIX',
+      BUILD_ID: 'VAM_v3.2.4_FIX_TAB2_SYNC',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 3,
