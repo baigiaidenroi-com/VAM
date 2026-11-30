@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v3.2.2_AUTO_RESUME_HARD_DELETE',
+      BUILD_ID: 'VAM_v3.2.3_SOCIAL_BOXES_FIX',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 3,
@@ -512,13 +512,28 @@
           return { key: 'WEB', label: 'TOOL/WEB', cls: 'vam-link-web', isGithub: false, isCloneable: false };
         }
 
-        function extractAllUrls(text) {
-          var raw = String(text || '');
-          var matches = raw.match(/https?:\/\/[^\s"'<>\]\)]+/gi) || [];
+        function deobfuscateUrlText(text) {
+          return String(text || '')
+            .replace(/\bhxxps?\s*[:\[]*\s*\/\//gi, 'https://')
+            .replace(/\b(github|gitlab|drive|docs|sheets|notion|vercel|netlify|colab|huggingface|youtube|youtu|bit|tinyurl|replit|lovable|bolt|supabase|neon)\s*(?:\[\.\s*\]|\(\.\s*\)|\s*\[dot\]\s*)\s*([a-z]{2,10})/gi, '$1.$2');
+        }
+
+        function isFacebookInternalNoiseUrl(u) {
+          var s = String(u || '').toLowerCase();
+          if (/facebook\.com\/.*(?:\?comment_id=|&comment_id=|\/posts\/|\/permalink\/|\/photo|\/profile\.php|\/hashtag\/|\/events\/|\/sharer|\/login)/i.test(s)) return true;
+          if (/^https?:\/\/(?:www\.|m\.|web\.)?facebook\.com\/[a-z0-9._-]+\/?$/i.test(s)) return true;
+          return false;
+        }
+
+        function extractAllUrls(text, includeFbInternal) {
+          var raw = deobfuscateUrlText(text || '');
+          var matches = raw.match(/https?:\/\/[^\s"'<>\]\)]+|(?:www\.)?(?:github\.com|gitlab\.com|drive\.google\.com|docs\.google\.com|youtu\.be|youtube\.com|huggingface\.co|colab\.research\.google\.com|notion\.so|notion\.site)\/[^\s"'<>\]\)]+/gi) || [];
           var out = [];
           var seen = {};
           for (var i = 0; i < matches.length; i++) {
             var clean = matches[i].replace(/[),.;\]\}]+$/, '');
+            if (!/^https?:\/\//i.test(clean)) clean = 'https://' + clean;
+            if (!includeFbInternal && isFacebookInternalNoiseUrl(clean)) continue;
             var key = clean.toLowerCase().replace(/\/+$/, '');
             if (clean.length >= 10 && !seen[key]) {
               seen[key] = true;
@@ -529,7 +544,7 @@
         }
 
         function renderInlineHighlightedHtml(plainText) {
-          var safe = escapeHtmlSafe(plainText || '');
+          var safe = escapeHtmlSafe(deobfuscateUrlText(plainText || ''));
           return safe.replace(/https?:\/\/[^\s<>"'\)\]]+/gi, function (rawUrl) {
             var clean = rawUrl.replace(/[),.;]+$/, '');
             var trail = rawUrl.substring(clean.length);
@@ -539,33 +554,44 @@
         }
 
         function renderQuickLinkStripHtml(urls, sourceNameForClone) {
-          if (!urls || urls.length === 0) return '';
+          var cleanUrls = (urls || []).filter(function (u) { return u && !isFacebookInternalNoiseUrl(u); });
+          if (cleanUrls.length === 0) return '';
           var srcEsc = escapeHtmlSafe(sourceNameForClone || 'Social');
-          var pills = urls.slice(0, 12).map(function (u) {
+          var allJoinedEsc = escapeHtmlSafe(cleanUrls.join('\n'));
+          var pills = cleanUrls.slice(0, 16).map(function (u) {
             var cat = classifyUrl(u);
             var uEsc = escapeHtmlSafe(u);
-            var shortTxt = u.replace(/^https?:\/\/(www\.)?/i, '').substring(0, 44);
+            var shortTxt = u.replace(/^https?:\/\/(www\.)?/i, '').substring(0, 48);
             var extraBtn = '';
             if (cat.isGithub) {
-              extraBtn = '<button type="button" class="vam-mini-act" data-hl-gh="' + uEsc + '" title="Mổ Repo này ở Tab 3">Mổ Tab 3</button>';
+              extraBtn =
+                '<button type="button" class="vam-mini-act" data-hl-gh-save="' + uEsc + '" data-hl-src="' + srcEsc + '" style="background:#dcfce7;color:#14532d;border-color:#22c55e;" title="Lưu thẳng vào Kho Repo Đã Lưu ở Tab 3">+ Lưu Kho</button>' +
+                '<button type="button" class="vam-mini-act" data-hl-gh="' + uEsc + '" title="Mổ Repo này ở Tab 3">Mổ Tab 3</button>';
             } else if (cat.isCloneable) {
               extraBtn = '<button type="button" class="vam-mini-act" data-hl-clone="' + uEsc + '" data-hl-src="' + srcEsc + '" title="Clone tài liệu này về Google Drive cá nhân (0F_CLONED_RESOURCES)">Clone Drive</button>';
             } else if ((cat.key === 'WEB' || cat.key === 'RESOURCE') && !/facebook\.com|fb\.com|threads\.net|threads\.com|tiktok\.com|youtube\.com|youtu\.be|zalo\.me|t\.me/i.test(u)) {
               extraBtn = '<button type="button" class="vam-mini-act" data-hl-aiapp="' + uEsc + '" title="Đẩy link AI App này sang Tab 7 (Kho AI App &amp; Clone Lab)">Mổ AI App</button>';
             }
             return '<span class="vam-link-pill-wrap ' + cat.cls + '">' +
-              '<a href="' + uEsc + '" target="_blank" rel="noopener">[' + cat.label + '] ' + escapeHtmlSafe(shortTxt) + '</a>' +
+              '<a href="' + uEsc + '" target="_blank" rel="noopener">[' + cat.label + '] ' + escapeHtmlSafe(shortTxt) + ' ↗</a>' +
               extraBtn +
             '</span>';
           }).join('');
-          return '<div class="vam-quick-links-strip"><span style="font-size:10.5px;font-weight:800;color:#334155;">KHO LINK (' + urls.length + '):</span>' + pills + '</div>';
+          return '<div class="vam-post-links-box">' +
+            '<div class="vam-post-box-head">' +
+              '<span>🔗 BOX LINK TÀI NGUYÊN CỦA BÀI NÀY (' + cleanUrls.length + ' link sạch)</span>' +
+              '<button type="button" class="vam-mini-act" data-hl-copy-all="' + allJoinedEsc + '" title="Copy toàn bộ link sạch của bài này">Copy ' + cleanUrls.length + ' Link</button>' +
+            '</div>' +
+            '<div class="vam-post-links-pills">' + pills + '</div>' +
+          '</div>';
         }
 
         return {
           classifyUrl: classifyUrl,
           extractAllUrls: extractAllUrls,
           renderInlineHighlightedHtml: renderInlineHighlightedHtml,
-          renderQuickLinkStripHtml: renderQuickLinkStripHtml
+          renderQuickLinkStripHtml: renderQuickLinkStripHtml,
+          isFacebookInternalNoiseUrl: isFacebookInternalNoiseUrl
         };
       })();
 

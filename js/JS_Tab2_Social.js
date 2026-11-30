@@ -348,20 +348,33 @@
       /* Tach phan [BINH_LUAN_GIA_TRI] ra khoi than bai de hien thi dep & bam nut "Luu Rieng 1 Binh Luan Hay"! */
       function splitPostBodyAndComments(fullText) {
         var txt = String(fullText || '');
-        var idxCmt = txt.indexOf('[BINH_LUAN_GIA_TRI');
-        var idxLnk = txt.indexOf('[LINK_TRONG_BINH_LUAN');
-        var cutAt = -1;
-        if (idxLnk !== -1 && idxCmt !== -1) cutAt = Math.min(idxLnk, idxCmt);
-        else cutAt = Math.max(idxLnk, idxCmt);
+        var markers = [
+          txt.indexOf('=== BÌNH LUẬN GIÁ TRỊ'),
+          txt.indexOf('=== ALL LINKS'),
+          txt.indexOf('[BINH_LUAN_GIA_TRI'),
+          txt.indexOf('[LINK_TRONG_BINH_LUAN')
+        ].filter(function (x) { return x !== -1; });
 
-        var mainBody = cutAt !== -1 ? txt.substring(0, cutAt).trim() : txt.trim();
+        var cutAt = markers.length > 0 ? Math.min.apply(null, markers) : -1;
+        var mainBody = (cutAt !== -1 ? txt.substring(0, cutAt) : txt)
+          .replace(/\s*(?:See less|See more|Ẩn bớt|Thu gọn)\s*$/gi, '')
+          .trim();
+
         var commentsArr = [];
+        var idxCmtNew = txt.indexOf('=== BÌNH LUẬN GIÁ TRỊ');
+        var idxCmtOld = txt.indexOf('[BINH_LUAN_GIA_TRI');
+        var idxCmt = idxCmtNew !== -1 ? idxCmtNew : idxCmtOld;
+
         if (idxCmt !== -1) {
-          var cmtBlock = txt.substring(idxCmt);
+          var endCmt = txt.indexOf('=== ALL LINKS', idxCmt + 5);
+          var cmtBlock = endCmt !== -1 ? txt.substring(idxCmt, endCmt) : txt.substring(idxCmt);
           var cLines = cmtBlock.split(/\r?\n/).slice(1);
           for (var i = 0; i < cLines.length; i++) {
             var ln = cLines[i].trim();
-            if (/^\d+\.\s+/.test(ln)) commentsArr.push(ln);
+            if (!ln) continue;
+            if (/^(?:\d+\.\s+|-\s+|\[TÁC GIẢ\]|\[CÓ LINK\]|\[Ý HAY\])/i.test(ln)) {
+              commentsArr.push(ln.replace(/^-\s+/, '').trim());
+            }
           }
         }
         return { mainBody: mainBody, comments: commentsArr };
@@ -1350,6 +1363,11 @@
             return;
           }
           if (canonU) w.SourceUrl = canonU;
+          // Chuan hoa Platform de KHONG BAO GIO bi tang hinh (VD: 'FACEBOOK' -> 'FACEBOOK_PAGE' / 'FACEBOOK_GROUP'!)
+          var rawP = String(w.Platform || '').toUpperCase().trim();
+          if (PLATFORM_ORDER.indexOf(rawP) === -1) {
+            w.Platform = detectPlatformFromUrl(canonU || w.SourceUrl || '') || 'FACEBOOK_PAGE';
+          }
           if (/^(facebook|threads)$/i.test(cleanNm) && canonU) {
             var mp = canonU.match(/facebook\.com\/([^\/?#]+)/i);
             if (mp) w.SourceName = 'Page: ' + mp[1];
@@ -1820,7 +1838,7 @@
             var wlHtml = '';
             for (var po = 0; po < PLATFORM_ORDER.length; po++) {
               var pCode = PLATFORM_ORDER[po];
-              var itemsInPlat = filteredWl.filter(function (x) { return (x.Platform || 'FACEBOOK_PAGE') === pCode; });
+              var itemsInPlat = filteredWl.filter(function (x) { var p = String(x.Platform || '').toUpperCase(); if (PLATFORM_ORDER.indexOf(p) === -1) p = detectPlatformFromUrl(x.SourceUrl || '') || 'FACEBOOK_PAGE'; return p === pCode; });
               if (itemsInPlat.length === 0) continue;
               var meta = PLATFORM_META[pCode] || { label: pCode };
               wlHtml += '<div class="wl-group-head"><span>' + MOD_01_CORE_UTILS.escapeHtmlSafe(meta.label) + ' (' + itemsInPlat.length + ')</span></div>';
@@ -2091,9 +2109,12 @@
               var isClickbaitNoLink = urlsAll.length === 0 && /comment|coment|cmt|inbox|ib|quan tâm|chấm/i.test(splitC.mainBody);
 
               var cmtBoxHtml = splitC.comments.length > 0
-                ? '<div class="t2-cmt-box"><div style="font-size:11px;font-weight:800;color:#1d4ed8;margin-bottom:4px;">BÌNH LUẬN GIÁ TRỊ (' + splitC.comments.length + ' ĐỘC NHẤT):</div>' +
-                    splitC.comments.slice(0, 8).map(function (cLine, ci) {
-                      return '<div class="t2-cmt-row"><div style="flex:1;">' + LH.renderInlineHighlightedHtml(cLine) + '</div>' +
+                ? '<div class="t2-cmt-box"><div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#1d4ed8;margin-bottom:4px;">' +
+                    '<span>💬 BOX BÌNH LUẬN GIÁ TRỊ &amp; TÁC GIẢ (' + splitC.comments.length + ')</span>' +
+                  '</div>' +
+                    splitC.comments.slice(0, 10).map(function (cLine, ci) {
+                      var isAuthC = /^\[TÁC GIẢ\]/i.test(cLine);
+                      return '<div class="t2-cmt-row ' + (isAuthC ? 'is-author-cmt' : '') + '"><div style="flex:1;min-width:0;">' + LH.renderInlineHighlightedHtml(cLine) + '</div>' +
                         '<div style="display:flex;gap:3px;flex-shrink:0;">' +
                           '<button type="button" class="vam-mini-act" data-save-cmt-t1="' + i + ':' + ci + '" title="Tách riêng bình luận này thành Thẻ Học Tab 1">+Tab 1</button>' +
                           '<button type="button" class="vam-mini-act" data-save-cmt-t6="' + i + ':' + ci + '" title="Lưu bình luận này vào Kho Vũ Khí Tab 6">+Tab 6</button>' +
@@ -2114,7 +2135,11 @@
                     '</div>' +
                     '<span class="muted">Điểm AI: ' + esc(card.QualityScore || '85') + '</span>' +
                   '</div>' +
-                  '<div class="muted" style="margin-top:3px;">Nguồn: ' + esc(card.SourceTitle || '') + '</div>' +
+                  '<div class="t2-post-meta-pills">' +
+                    '<span class="muted">Nguồn: <strong>' + esc(card.SourceTitle || '') + '</strong></span>' +
+                    '<span class="badge badge-blue">🔗 ' + urlsAll.length + ' Link</span>' +
+                    '<span class="badge ' + (splitC.comments.length > 0 ? 'badge-green' : '') + '">💬 ' + splitC.comments.length + ' Bình luận hay</span>' +
+                  '</div>' +
                   LH.renderQuickLinkStripHtml(urlsAll, card.SourceTitle) +
                   (showAiStrip ? ('<div class="t2-ai-summary-strip"><strong>Tóm tắt AI:</strong> ' + esc(aiSummary) + '</div>') : '') +
                   '<div class="quar-preview" style="max-height:220px;">' + LH.renderInlineHighlightedHtml(splitC.mainBody) + '</div>' +
@@ -2138,9 +2163,12 @@
               var urlsQ = LH.extractAllUrls(cleanQuarBody);
 
               var cmtBoxQ = splitQ.comments.length > 0
-                ? '<div class="t2-cmt-box"><div style="font-size:11px;font-weight:800;color:#1d4ed8;margin-bottom:4px;">BÌNH LUẬN GIÁ TRỊ (' + splitQ.comments.length + ' ĐỘC NHẤT):</div>' +
-                    splitQ.comments.slice(0, 6).map(function (cLine, ci) {
-                      return '<div class="t2-cmt-row"><div style="flex:1;">' + LH.renderInlineHighlightedHtml(cLine) + '</div>' +
+                ? '<div class="t2-cmt-box"><div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#1d4ed8;margin-bottom:4px;">' +
+                    '<span>💬 BOX BÌNH LUẬN GIÁ TRỊ &amp; TÁC GIẢ (' + splitQ.comments.length + ')</span>' +
+                  '</div>' +
+                    splitQ.comments.slice(0, 10).map(function (cLine, ci) {
+                      var isAuthQ = /^\[TÁC GIẢ\]/i.test(cLine);
+                      return '<div class="t2-cmt-row ' + (isAuthQ ? 'is-author-cmt' : '') + '"><div style="flex:1;min-width:0;">' + LH.renderInlineHighlightedHtml(cLine) + '</div>' +
                         '<div style="display:flex;gap:3px;flex-shrink:0;">' +
                           '<button type="button" class="vam-mini-act" data-save-cmt-t1="' + i + ':' + ci + '">+Tab 1</button>' +
                           '<button type="button" class="vam-mini-act" data-save-cmt-t6="' + i + ':' + ci + '">+Tab 6</button>' +
@@ -2163,7 +2191,11 @@
                   '</div>' +
                   LH.renderQuickLinkStripHtml(urlsQ, it.SourceName) +
                   (hasTools ? ('<div style="margin-top:4px;"><span class="badge badge-green">Phát hiện Tool/Repo: ' + esc(it.DetectedToolOrRepoNames) + '</span></div>') : '') +
-                  '<div class="muted" style="margin-top:4px;">Lý do: ' + esc(it.FilterReason || 'Chờ lọc') + '</div>' +
+                  '<div class="t2-post-meta-pills">' +
+                    '<span class="badge badge-blue">🔗 ' + urlsQ.length + ' Link</span>' +
+                    '<span class="badge ' + (splitQ.comments.length > 0 ? 'badge-green' : '') + '">💬 ' + splitQ.comments.length + ' Bình luận hay</span>' +
+                    '<span class="muted">Lý do: ' + esc(it.FilterReason || 'Chờ lọc') + '</span>' +
+                  '</div>' +
                   '<div class="quar-preview" style="max-height:220px;">' + LH.renderInlineHighlightedHtml(splitQ.mainBody) + '</div>' +
                   cmtBoxQ +
                   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
@@ -2211,6 +2243,30 @@
         }
 
         // Bind 1-Click mini [Mổ Tab 3] & [Clone Drive] on 5-color Link Pills
+        var copyAllLinkBtns = qBox.querySelectorAll('[data-hl-copy-all]');
+        for (var ca = 0; ca < copyAllLinkBtns.length; ca++) {
+          copyAllLinkBtns[ca].onclick = function (ev) {
+            ev.stopPropagation();
+            var txt = this.getAttribute('data-hl-copy-all') || '';
+            if (txt) MOD_01_CORE_UTILS.copyPlainText(txt, 'Đã Copy toàn bộ link sạch của bài này!');
+          };
+        }
+        var ghSaveBtns = qBox.querySelectorAll('[data-hl-gh-save]');
+        for (var gs = 0; gs < ghSaveBtns.length; gs++) {
+          ghSaveBtns[gs].onclick = function (ev) {
+            ev.stopPropagation();
+            var u = this.getAttribute('data-hl-gh-save');
+            var srcN = this.getAttribute('data-hl-src') || 'Social';
+            if (typeof MOD_06_TAB3_REPO_LAB !== 'undefined' && MOD_06_TAB3_REPO_LAB.upsertSavedVaultEntries) {
+              var fn = MOD_06_TAB3_REPO_LAB.parseGithubFullName(u);
+              if (fn) {
+                MOD_06_TAB3_REPO_LAB.upsertSavedVaultEntries([{ fullName: fn, url: 'https://github.com/' + fn, note: 'Lưu 1-Click từ Tab 2 (' + srcN + ')', folder: 'Bộ Vibe Code & AI Agent' }]);
+                this.textContent = '✓ Đã Lưu Kho';
+                MOD_01_CORE_UTILS.AppToast.show('Đã lưu thẳng Repo ' + fn + ' vào Kho Lưu Riêng Tab 3!', 'ok');
+              }
+            }
+          };
+        }
         var ghPillBtns = qBox.querySelectorAll('[data-hl-gh]');
         for (var gp = 0; gp < ghPillBtns.length; gp++) {
           ghPillBtns[gp].onclick = function (ev) {
@@ -2842,7 +2898,8 @@
         REDDIT_SUB_PRESETS: REDDIT_SUB_PRESETS,
         normalizeRedditPostToQuarantine: normalizeRedditPostToQuarantine,
         isFacebookUiChromeJunk: isFacebookUiChromeJunk,
-        toAsciiCompactSlug: toAsciiCompactSlug
+        toAsciiCompactSlug: toAsciiCompactSlug,
+        splitPostBodyAndComments: splitPostBodyAndComments
       };
     })();
     /* === MODULE MOD_05_TAB2_SOCIAL_QUARANTINE END === */

@@ -2415,3 +2415,64 @@
     @media (max-width: 767px) {
       .t3-pending-grid { grid-template-columns: 1fr !important; max-height: 360px; }
     }
+
+    /* V3.2.3: DEDICATED 3-BOX POST LAYOUT (BOX NOI DUNG + BOX LINK RIENG + BOX BINH LUAN RIENG) */
+    .vam-post-links-box {
+      background: #f5f3ff;
+      border: 1.5px solid #c4b5fd;
+      border-left: 4px solid #7c3aed;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 7px 0;
+    }
+    .vam-post-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 800;
+      color: #5b21b6;
+      margin-bottom: 6px;
+    }
+    .vam-post-links-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .t2-cmt-box {
+      background: #eff6ff !important;
+      border: 1.5px solid #93c5fd !important;
+      border-left: 4px solid #2563eb !important;
+      border-radius: 8px !important;
+      padding: 8px 10px !important;
+      margin: 7px 0 !important;
+    }
+    .t2-cmt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 5px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .t2-cmt-row.is-author-cmt {
+      background: #f0fdf4;
+      border-color: #86efac;
+      border-left: 3px solid #059669;
+    }
+    .t2-post-meta-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 4px;
+      font-size: 11px;
+    }
