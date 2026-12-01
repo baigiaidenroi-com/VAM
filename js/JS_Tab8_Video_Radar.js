@@ -25,6 +25,358 @@
         SKIPPED: 'Bỏ qua'
       };
 
+
+      /* === V4.8.0: SUA LOI THOI LUONG 1899 + CUSTOM DRIVE LINK + COLAB CLOUD 0-BYTE SSD + DEEP-DIVE NOTEBOOKLM === */
+      function formatSecondsToCleanLabel(sec) {
+        var s = Math.max(0, Math.floor(Number(sec || 0)));
+        if (!s) return '00:00';
+        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+        var p = function (n) { return n < 10 ? ('0' + n) : String(n); };
+        return h > 0 ? (h + ':' + p(m) + ':' + p(r)) : (p(m) + ':' + p(r));
+      }
+
+      function sanitizeDurationLabel(rawLabel, durSec) {
+        var sec = Number(durSec || 0);
+        if (sec > 0) return formatSecondsToCleanLabel(sec);
+        var str = String(rawLabel || '').trim().replace(/^'+/, '');
+        if (!str) return '00:00';
+        if (/1899|1900|GMT[\+\-]/i.test(str)) {
+          var m = str.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+          if (m) {
+            if (m[3] === '00') return m[1] + ':' + m[2];
+            return m[1] + ':' + m[2] + ':' + m[3];
+          }
+          return '00:00';
+        }
+        return str;
+      }
+
+      function extractDriveFolderIdClient(urlOrId) {
+        var s = String(urlOrId || '').trim();
+        if (!s) return '';
+        var m = s.match(/\/folders\/([A-Za-z0-9_\-]{10,})/) || s.match(/[?&]id=([A-Za-z0-9_\-]{10,})/);
+        if (m) return m[1];
+        if (/^[A-Za-z0-9_\-]{15,60}$/.test(s)) return s;
+        return '';
+      }
+
+      function loadCustomDriveUrl() {
+        return String(MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.TAB8_CUSTOM_DRIVE_URL, '') || '').trim();
+      }
+
+      function saveCustomDriveUrl(val) {
+        MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.TAB8_CUSTOM_DRIVE_URL, String(val || '').trim());
+      }
+
+      function buildNotebookLmDeepDiveMasterPrompt(videosArr) {
+        var list = Array.isArray(videosArr) ? videosArr : [];
+        var titlesHint = list.slice(0, 15).map(function (v, i) {
+          return (i + 1) + '. ' + v.Title + ' (' + sanitizeDurationLabel(v.DurationLabel, v.DurationSec) + ')';
+        }).join('\n');
+        return [
+          'Bạn là Chuyên gia Nghiên cứu & Kiến trúc sư Hệ thống. Dựa 100% vào toàn bộ nguồn Video/Transcript trong Notebook này, hãy thực hiện PHÂN TÍCH DEEP-DIVE 5 LỚP (tiếng Việt thuần sạch, chi tiết tối đa, TUYỆT ĐỐI không bỏ sót chi tiết kỹ thuật quan trọng, trích dẫn rõ video nguồn):',
+          '',
+          '=== LỚP 1: BẢN CHẤT CỐT LÕI & MÔ HÌNH TƯ DUY (MENTAL MODELS) ===',
+          '- Các tác giả đang giải quyết bài toán cốt lõi gì? Nguyên lý kiến trúc/tư duy nào làm nên sự khác biệt giữa cách làm nghiệp dư và chuyên gia?',
+          '',
+          '=== LỚP 2: QUY TRÌNH THỰC CHIẾN TỪNG BƯỚC (SOP + MỐC GIÂY VÀNG) ===',
+          '- Lập hướng dẫn cầm tay chỉ việc từ Bước 1 -> Bước N để áp dụng được ngay. Ghi rõ các mốc giây quan trọng [MM:SS] hoặc tên video tương ứng.',
+          '',
+          '=== LỚP 3: KHO VŨ KHÍ ẨN TRONG VIDEO (GOM SẠCH 100%) ===',
+          '- Liệt kê toàn bộ Prompt, System Rules, cấu trúc thư mục, lệnh Terminal/CLI, tên GitHub Repo, công cụ miễn phí vs trả phí được nhắc tới (giữ nguyên tên tiếng Anh chính xác).',
+          '',
+          '=== LỚP 4: PHẢN BIỆN, ĐIỂM MÙ & BẪY THỰC TẾ ===',
+          '- Điểm nào tác giả nói lướt/tô hồng? Chi phí API ẩn, yêu cầu phần cứng (RAM/GPU) hay lỗi vặt nào sẽ gặp nếu làm trên laptop phổ thông 0 đồng? Các video có điểm nào mâu thuẫn nhau không?',
+          '',
+          '=== LỚP 5: BẢN ĐỒ ÁP DỤNG NGAY (ACTION PLAN 3 BƯỚC) ===',
+          '- Chốt 3 hành động cụ thể làm được ngay trong 1–2 giờ tới để nâng cấp hệ thống / công việc thực tế + 5 câu hỏi kiểm tra độ hiểu sâu.',
+          titlesHint ? ('\n(Danh sách ' + list.length + ' video mục tiêu:\n' + titlesHint + ')') : ''
+        ].join('\n');
+      }
+
+      /* SINH GOOGLE COLAB NOTEBOOK (.ipynb) 1-CLICK: 0 BYTE O CUNG LAPTOP! */
+      function buildColabCloudArchiveNotebook(videos, topicName, customDriveUrl) {
+        var safeTopic = String(topicName || '01_Vibe_Code_Workflow').replace(/[^0-9A-Za-z_\-]/g, '_');
+        var folderId = extractDriveFolderIdClient(customDriveUrl);
+        var cleanList = (videos || []).map(function (v) {
+          return {
+            id: String(v.ExternalId || v.VideoUUID || ''),
+            platform: String(v.Platform || 'YOUTUBE').toUpperCase(),
+            title: String(v.Title || 'Video').substring(0, 120),
+            channel: String(v.ChannelName || 'Unknown').substring(0, 50),
+            duration: sanitizeDurationLabel(v.DurationLabel, v.DurationSec),
+            published: String(v.PublishedAt || MOD_01_CORE_UTILS.nowIso()).slice(0, 10),
+            url: String(v.VideoUrl || ''),
+            thumb: String(v.ThumbnailUrl || '')
+          };
+        });
+
+        var cell1Lines = [
+          '# @title 🚀 BƯỚC 1: KẾT NỐI GOOGLE DRIVE & CÀI CÔNG CỤ CLOUD (CHẠY 1 LẦN — 0 BYTE Ổ CỨNG LAPTOP)',
+          '# Bấm Ctrl+F9 (hoặc Runtime -> Run all) để chạy TỰ ĐỘNG 100% từ đầu đến cuối!',
+          'import os, re, json, glob, html, shutil, subprocess, datetime',
+          'from google.colab import drive, auth',
+          'drive.mount("/content/drive")',
+          'auth.authenticate_user()',
+          '',
+          'subprocess.run(["pip", "-q", "install", "-U", "yt-dlp", "faster-whisper", "google-api-python-client", "google-auth"], check=False)',
+          '',
+          'TARGET_DRIVE_FOLDER_ID = ' + JSON.stringify(folderId),
+          'TOPIC_FOLDER = ' + JSON.stringify(safeTopic),
+          'MAX_VIDEO_HEIGHT = 720',
+          'ENABLE_WHISPER_FALLBACK = True',
+          'VIDEOS = ' + JSON.stringify(cleanList, null, 2),
+          '',
+          'print("Da san sang xu ly", len(VIDEOS), "video tren Cloud! Thu muc dich ID:", TARGET_DRIVE_FOLDER_ID or "MyDrive/VAM_VIDEO_CLOUD_VAULT")'
+        ];
+
+        var cell2Lines = [
+          '# @title 🎬 BƯỚC 2: TẢI .MP4 GỐC + BÓC SUB SẠCH + ĐẨY THẲNG VÀO CÂY THƯ MỤC GOOGLE DRIVE + TẠO GÓI NOTEBOOKLM',
+          'from googleapiclient.discovery import build',
+          'from googleapiclient.http import MediaFileUpload',
+          '',
+          'drive_service = build("drive", "v3")',
+          '',
+          'def slug(s, n=48):',
+          '    s = re.sub(r"[^0-9A-Za-z\\-_ ]+", " ", str(s or "")).strip()',
+          '    s = re.sub(r"\\s+", "_", s)',
+          '    return (s or "video")[:n]',
+          '',
+          'def get_or_create_folder_api(parent_id, name):',
+          '    safe_n = name.replace(chr(39), chr(92) + chr(39))',
+          '    q = "mimeType=\'application/vnd.google-apps.folder\' and name=\'" + safe_n + "\' and \'" + parent_id + "\' in parents and trashed=false"',
+          '    res = drive_service.files().list(q=q, fields="files(id, name, webViewLink)", pageSize=5).execute()',
+          '    items = res.get("files", [])',
+          '    if items: return items[0]',
+          '    meta = {"name": name, "mimeType": "application/vnd.google-apps.folder", "parents": [parent_id]}',
+          '    return drive_service.files().create(body=meta, fields="id, name, webViewLink").execute()',
+          '',
+          'def upload_or_update_file_api(parent_id, local_path, remote_name, mime_type="application/octet-stream"):',
+          '    safe_n = remote_name.replace(chr(39), chr(92) + chr(39))',
+          '    q = "name=\'" + safe_n + "\' and \'" + parent_id + "\' in parents and trashed=false"',
+          '    res = drive_service.files().list(q=q, fields="files(id, webViewLink)", pageSize=3).execute()',
+          '    media = MediaFileUpload(local_path, mimetype=mime_type, resumable=True)',
+          '    if res.get("files"):',
+          '        fid = res["files"][0]["id"]',
+          '        return drive_service.files().update(fileId=fid, media_body=media, fields="id, webViewLink").execute()',
+          '    meta = {"name": remote_name, "parents": [parent_id]}',
+          '    return drive_service.files().create(body=meta, media_body=media, fields="id, webViewLink").execute()',
+          '',
+          'def clean_vtt_to_markdown(vtt_path):',
+          '    lines, seen = [], set()',
+          '    cur_ts = ""',
+          '    with open(vtt_path, "r", encoding="utf-8", errors="ignore") as f:',
+          '        for raw in f:',
+          '            ln = raw.strip()',
+          '            if not ln or ln.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")) or ln.isdigit(): continue',
+          '            m_ts = re.match(r"(\\d{2}:\\d{2}:\\d{2})\\.\\d+\\s*-->", ln)',
+          '            if m_ts:',
+          '                cur_ts = m_ts.group(1)',
+          '                if cur_ts.startswith("00:"): cur_ts = cur_ts[3:]',
+          '                continue',
+          '            txt = re.sub(r"<[^>]+>", "", ln).strip()',
+          '            if not txt or txt in seen: continue',
+          '            seen.add(txt)',
+          '            lines.append(("[" + cur_ts + "] " + txt) if cur_ts else txt)',
+          '    return "\\n".join(lines)',
+          '',
+          'if TARGET_DRIVE_FOLDER_ID:',
+          '    root_id = TARGET_DRIVE_FOLDER_ID',
+          'else:',
+          '    root_f = get_or_create_folder_api("root", "VAM_VIDEO_CLOUD_VAULT")',
+          '    root_id = root_f["id"]',
+          '',
+          'by_topic_root = get_or_create_folder_api(root_id, "01_BY_TOPIC")["id"]',
+          'nblm_pack_root = get_or_create_folder_api(root_id, "00_NOTEBOOKLM_MEGA_PACK")["id"]',
+          'topic_dir_id = get_or_create_folder_api(by_topic_root, TOPIC_FOLDER)["id"]',
+          '',
+          'whisper_model = None',
+          'catalog_rows = []',
+          'today_str = datetime.date.today().isoformat()',
+          'mega_md_parts = ["# KHO LOI THOAI VIDEO TONG HOP CHO NOTEBOOKLM DEEP-DIVE (" + TOPIC_FOLDER + ")\\n- Ngay tao: " + today_str + " | Tong so video: " + str(len(VIDEOS)) + "\\n"]',
+          '',
+          'os.makedirs("/content/vam_tmp", exist_ok=True)',
+          'for idx, v in enumerate(VIDEOS, 1):',
+          '    print("\\n========== [" + str(idx) + "/" + str(len(VIDEOS)) + "] " + str(v.get("title", "")) + " ==========")',
+          '    work = "/content/vam_tmp/job_" + str(idx)',
+          '    shutil.rmtree(work, ignore_errors=True)',
+          '    os.makedirs(work, exist_ok=True)',
+          '    month_key = str(v.get("published") or today_str)[:7]',
+          '    plat_key = slug(v.get("platform") or "YOUTUBE", 20)',
+          '    m_id = get_or_create_folder_api(topic_dir_id, month_key)["id"]',
+          '    p_id = get_or_create_folder_api(m_id, plat_key)["id"]',
+          '    folder_name = "[" + slug(v.get("duration", "00-00"), 10) + "]__" + str(v.get("published", "")) + "__" + slug(v.get("channel"), 18) + "__" + slug(v.get("title"), 38)',
+          '    v_dir = get_or_create_folder_api(p_id, folder_name)',
+          '',
+          '    fmt_str = "bv*[height<=" + str(MAX_VIDEO_HEIGHT) + "]+ba/b[height<=" + str(MAX_VIDEO_HEIGHT) + "]/b"',
+          '    cmd = [',
+          '        "yt-dlp", "-f", fmt_str, "--merge-output-format", "mp4",',
+          '        "--write-subs", "--write-auto-subs", "--sub-lang", "vi,vi-orig,en,en-orig",',
+          '        "--sub-format", "vtt/srt/best", "-o", os.path.join(work, "01_VIDEO.%(ext)s"), v["url"]',
+          '    ]',
+          '    subprocess.run(cmd, check=False)',
+          '    mp4_files = glob.glob(os.path.join(work, "*.mp4"))',
+          '    sub_files = sorted(glob.glob(os.path.join(work, "*.vtt")) + glob.glob(os.path.join(work, "*.srt")))',
+          '',
+          '    transcript_text = ""',
+          '    if sub_files:',
+          '        vi_subs = [s for s in sub_files if ".vi" in os.path.basename(s).lower()]',
+          '        chosen_sub = vi_subs[0] if vi_subs else sub_files[0]',
+          '        transcript_text = clean_vtt_to_markdown(chosen_sub)',
+          '        print("  OK: Da boc phu de sach tu", os.path.basename(chosen_sub), "(", len(transcript_text), "ky tu )")',
+          '    elif ENABLE_WHISPER_FALLBACK and mp4_files:',
+          '        print("  Video khong co phu de san -> Tu chay Faster-Whisper tren Cloud de boc bang...")',
+          '        if whisper_model is None:',
+          '            from faster_whisper import WhisperModel',
+          '            import torch',
+          '            dev = "cuda" if torch.cuda.is_available() else "cpu"',
+          '            whisper_model = WhisperModel("small", device=dev, compute_type="float16" if dev == "cuda" else "int8")',
+          '        segs, _ = whisper_model.transcribe(mp4_files[0], vad_filter=True)',
+          '        transcript_text = "\\n".join(["[%02d:%02d] %s" % (int(sg.start // 60), int(sg.start % 60), sg.text.strip()) for sg in segs])',
+          '        print("  OK: Whisper boc bang xong (", len(transcript_text), "ky tu )")',
+          '',
+          '    mp4_link, sub_link = "", ""',
+          '    if mp4_files:',
+          '        up_mp4 = upload_or_update_file_api(v_dir["id"], mp4_files[0], slug(v.get("title"), 55) + ".mp4", "video/mp4")',
+          '        mp4_link = up_mp4.get("webViewLink", "")',
+          '        print("  Cloud Drive MP4:", mp4_link)',
+          '',
+          '    sub_md_body = ("# " + str(v.get("title", "")) + "\\n- Kenh: " + str(v.get("channel", "")) + " | Thoi luong: " + str(v.get("duration", "")) + " | Ngay: " + str(v.get("published", "")) + "\\n- Link goc: " + str(v.get("url", "")) + "\\n- File MP4 Drive: " + mp4_link + "\\n\\n## LOI THOAI DAY DU (TRANSCRIPT SACH)\\n\\n" + (transcript_text or "(Khong lay duoc loi thoai)") + "\\n")',
+          '    sub_local = os.path.join(work, "02_TRANSCRIPT_CLEAN.md")',
+          '    with open(sub_local, "w", encoding="utf-8") as sf: sf.write(sub_md_body)',
+          '    up_sub = upload_or_update_file_api(v_dir["id"], sub_local, "02_TRANSCRIPT_CLEAN.md", "text/markdown")',
+          '    sub_link = up_sub.get("webViewLink", "")',
+          '',
+          '    mega_md_parts.append("\\n================================================================\\n" + sub_md_body)',
+          '    row_copy = dict(v)',
+          '    row_copy["mp4_link"] = mp4_link',
+          '    row_copy["sub_link"] = sub_link',
+          '    row_copy["folder_link"] = v_dir.get("webViewLink", "")',
+          '    catalog_rows.append(row_copy)',
+          '    shutil.rmtree(work, ignore_errors=True)',
+          '',
+          'mega_name = "MEGA_TRANSCRIPT_" + TOPIC_FOLDER + "_" + today_str + ".md"',
+          'mega_path = "/content/vam_tmp/" + mega_name',
+          'with open(mega_path, "w", encoding="utf-8") as mf: mf.write("\\n".join(mega_md_parts))',
+          'up_mega = upload_or_update_file_api(nblm_pack_root, mega_path, mega_name, "text/markdown")',
+          '',
+          'cards_html = []',
+          'for r in catalog_rows:',
+          '    q_attr = html.escape((str(r.get("title", "")) + " " + str(r.get("channel", "")) + " " + str(r.get("platform", ""))).lower())',
+          '    c_html = "<div class=\'card\' data-q=\'" + q_attr + "\'><img src=\'" + html.escape(str(r.get("thumb", ""))) + "\' loading=\'lazy\'><div class=\'body\'><div class=\'meta\'><b>" + html.escape(str(r.get("platform", ""))) + "</b> · " + html.escape(str(r.get("duration", ""))) + " · " + html.escape(str(r.get("published", ""))) + "</div><h3>" + html.escape(str(r.get("title", ""))) + "</h3><div class=\'ch\'>" + html.escape(str(r.get("channel", ""))) + "</div><div class=\'btns\'><a class=\'b1\' href=\'" + html.escape(str(r.get("mp4_link", ""))) + "\' target=\'_blank\'>MP4 Drive</a><a class=\'b2\' href=\'" + html.escape(str(r.get("sub_link", ""))) + "\' target=\'_blank\'>Sub .MD</a><a class=\'b3\' href=\'" + html.escape(str(r.get("folder_link", ""))) + "\' target=\'_blank\'>Folder</a></div></div></div>"',
+          '    cards_html.append(c_html)',
+          '',
+          'cat_html = "<!DOCTYPE html><html lang=\'vi\'><head><meta charset=\'UTF-8\'><title>Kho Video Truc Quan - " + TOPIC_FOLDER + "</title><style>body{font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;max-width:1220px;margin:0 auto;padding:20px;}input{width:100%;max-width:480px;padding:9px 13px;border:2px solid #2563eb;border-radius:8px;margin-bottom:16px;font-size:14px;}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;}.card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#0f172a;}.body{padding:11px;display:flex;flex-direction:column;gap:5px;flex:1;}.meta{font-size:11.5px;color:#475569;}h3{margin:0;font-size:14px;line-height:1.35;}.ch{font-size:12px;color:#64748b;}.btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:8px;}a{text-decoration:none;padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:700;}.b1{background:#059669;color:#fff;}.b2{background:#7c3aed;color:#fff;}.b3{background:#e2e8f0;color:#0f172a;}</style></head><body><h1>KHO VIDEO TRUC QUAN (" + str(len(catalog_rows)) + " VIDEO - " + TOPIC_FOLDER + ")</h1><p>Goi Loi Thoai NotebookLM: <a class=\'b2\' href=\'" + html.escape(up_mega.get("webViewLink", "")) + "\' target=\'_blank\'>Mo " + mega_name + "</a></p><input placeholder=\'Tim nhanh theo tieu de, kenh, nen tang...\' oninput=\'var q=this.value.toLowerCase();document.querySelectorAll(\".card\").forEach(function(c){c.style.display=c.dataset.q.indexOf(q)!==-1?\"flex\":\"none\";});\'><div class=\'grid\'>" + "".join(cards_html) + "</div></body></html>"',
+          'cat_path = "/content/vam_tmp/_VISUAL_CATALOG_" + TOPIC_FOLDER + ".html"',
+          'with open(cat_path, "w", encoding="utf-8") as cf: cf.write(cat_html)',
+          'up_cat = upload_or_update_file_api(root_id, cat_path, "_VISUAL_CATALOG_" + TOPIC_FOLDER + ".html", "text/html")',
+          'print("\\nHOAN TAT 100%! KHONG TON 1 BYTE O CUNG LAPTOP!")',
+          'print("Muc Luc Truc Quan tren Drive:", up_cat.get("webViewLink", ""))',
+          'print("File MEGA_TRANSCRIPT nap thang NotebookLM:", up_mega.get("webViewLink", ""))'
+        ];
+
+        var nbObj = {
+          nbformat: 4,
+          nbformat_minor: 0,
+          metadata: {
+            colab: { name: 'VAM_Cloud_Video_Archive_' + safeTopic + '.ipynb', provenance: [] },
+            kernelspec: { name: 'python3', display_name: 'Python 3' }
+          },
+          cells: [
+            { cell_type: 'code', metadata: {}, execution_count: null, outputs: [], source: cell1Lines.map(function (l) { return l + '\n'; }) },
+            { cell_type: 'code', metadata: {}, execution_count: null, outputs: [], source: cell2Lines.map(function (l) { return l + '\n'; }) }
+          ]
+        };
+
+        return {
+          fileName: 'VAM_COLAB_CLOUD_MP4_SUB_' + safeTopic + '_' + cleanList.length + 'vid.ipynb',
+          content: JSON.stringify(nbObj, null, 2)
+        };
+      }
+
+      /* SINH FILE .BAT ZERO-DISK CHO WINDOWS (TAI TAM -> RCLONE DAY THANG DRIVE DICH -> XOA SACH TAM!) */
+      function buildZeroDiskRcloneBat(videos, topicName, customDriveUrl) {
+        var safeTopic = String(topicName || '01_Vibe_Code_Workflow').replace(/[^0-9A-Za-z_\-]/g, '_');
+        var folderId = extractDriveFolderIdClient(customDriveUrl);
+        var rootFlag = folderId ? (' --drive-root-folder-id ' + folderId) : '';
+        var remoteBase = folderId ? ('gdrive:01_BY_TOPIC/' + safeTopic) : ('gdrive:VAM_VIDEO_CLOUD_VAULT/01_BY_TOPIC/' + safeTopic);
+
+        var lines = [
+          '@echo off',
+          'setlocal EnableExtensions',
+          'chcp 65001 >nul',
+          'title VAM STUDIO ZERO-DISK - TAI MP4+SUB -> DAY THANG GOOGLE DRIVE -> XOA TAM (' + videos.length + ' VIDEO)',
+          'color 0B',
+          'set "TMP_DIR=%TEMP%\\VAM_ZERO_DISK_' + safeTopic + '"',
+          'if not exist "%TMP_DIR%" mkdir "%TMP_DIR%"',
+          'echo ========================================================================',
+          'echo   CHE DO ZERO-DISK: KHONG LUU VIDEO TREN O CUNG MAY TINH!',
+          'echo   1. Tai tam MP4 + Sub -> 2. rclone move thang len Google Drive -> 3. Tu xoa file tam!',
+          'echo   Drive Dich: ' + (folderId ? ('Folder ID ' + folderId) : 'gdrive:VAM_VIDEO_CLOUD_VAULT') + ' / ' + safeTopic,
+          'echo ========================================================================',
+          'where yt-dlp >nul 2>nul || (echo [THIEU yt-dlp] Cai yt-dlp truoc! & pause & exit /b 1)',
+          'where rclone >nul 2>nul || (echo [THIEU rclone] Tai rclone (rclone.org) va chay "rclone config" tao remote ten gdrive! & pause & exit /b 1)',
+          ''
+        ];
+        videos.forEach(function (v, idx) {
+          var platDir = String(v.Platform || 'YOUTUBE').replace(/[^0-9A-Za-z_\-]/g, '_');
+          var monthDir = String(v.PublishedAt || MOD_01_CORE_UTILS.nowIso()).slice(0, 7);
+          var safeT = String(v.Title || 'video').replace(/[&|<>^%"'!]/g, '').substring(0, 55);
+          lines.push('echo [' + (idx + 1) + '/' + videos.length + '] Dang tai & day thang len Drive: ' + safeT);
+          lines.push('set "JOB_DIR=%TMP_DIR%\\job_' + (idx + 1) + '"');
+          lines.push('if not exist "%JOB_DIR%" mkdir "%JOB_DIR%"');
+          lines.push('yt-dlp -f "bv*[height<=720]+ba/b[height<=720]/b" --merge-output-format mp4 --write-subs --write-auto-subs --sub-lang "vi,en" --convert-subs srt -o "%JOB_DIR%\\[%(duration_string)s]__%(upload_date)s__%(title).55s__%(id)s.%(ext)s" "' + String(v.VideoUrl || '') + '"');
+          lines.push('rclone move "%JOB_DIR%" "' + remoteBase + '/' + monthDir + '/' + platDir + '"' + rootFlag + ' --delete-empty-src-dirs -P');
+          lines.push('rmdir /s /q "%JOB_DIR%" 2>nul');
+          lines.push('');
+        });
+        lines.push('rmdir /s /q "%TMP_DIR%" 2>nul');
+        lines.push('echo ========================================================================');
+        lines.push('echo   HOAN TAT! TOAN BO VIDEO DA LEN GOOGLE DRIVE & DA DON SACH 100%% FILE TAM!');
+        lines.push('pause');
+        return {
+          fileName: 'VAM_ZERO_DISK_DRIVE_' + safeTopic + '_' + videos.length + 'vid.bat',
+          content: lines.join('\r\n')
+        };
+      }
+
+      function downloadColabCloudNotebookForVideos(targetVideos) {
+        if (!targetVideos || targetVideos.length === 0) {
+          return MOD_01_CORE_UTILS.AppToast.show('Hãy tick chọn ít nhất 1 video (hoặc chọn 1 video đang xem) trước!', 'warn');
+        }
+        var topicFolder = String((document.getElementById('tab8TopicFolderInp') && document.getElementById('tab8TopicFolderInp').value) || '01_Vibe_Code_Workflow').trim();
+        var customUrl = loadCustomDriveUrl();
+        var nb = buildColabCloudArchiveNotebook(targetVideos, topicFolder, customUrl);
+        triggerTextDownload(nb.fileName, nb.content, 'application/json;charset=utf-8');
+        MOD_01_CORE_UTILS.AppModal.open({
+          title: '☁️ Đã Tải File Colab Cloud Archive (.ipynb) — 0 Byte Ổ Cứng!',
+          bodyHtml:
+            '<p style="margin-top:0;">Đã đóng gói <strong>' + targetVideos.length + ' video</strong> vào file <code>' + MOD_01_CORE_UTILS.escapeHtmlSafe(nb.fileName) + '</code> (nằm trong thư mục <strong>Downloads</strong> của bạn).</p>' +
+            '<div class="card" style="background:#f0fdf4;border-color:#86efac;font-size:12.5px;line-height:1.6;">' +
+              '<strong>3 bước chạy 100% trên mây (0 tốn ổ cứng laptop):</strong><br>' +
+              '1. Bấm nút <strong>Mở Google Colab ↗</strong> bên dưới → chọn thẻ <strong>Upload (Tải lên)</strong> → kéo file <code>.ipynb</code> vừa tải thả vào.<br>' +
+              '2. Nhấn <strong>Ctrl + F9</strong> (hoặc <em>Runtime → Run all</em>) và bấm cho phép kết nối Google Drive.<br>' +
+              '3. Colab sẽ tự tải toàn bộ <strong>.MP4 gốc</strong> + <strong>bóc Sub sạch (có AI Whisper dự phòng)</strong> + tạo <strong>_VISUAL_CATALOG.html</strong> + gom file <strong>MEGA_TRANSCRIPT.md</strong> (ném thẳng vào NotebookLM) ngay trong ' + (customUrl ? '<strong>thư mục Google Drive bạn vừa dán</strong>' : '<code>MyDrive/VAM_VIDEO_CLOUD_VAULT</code>') + '!' +
+            '</div>',
+          buttons: [
+            { label: 'Đóng', cls: 'btn', onClick: function () { MOD_01_CORE_UTILS.AppModal.close(); } },
+            { label: '☁️ Mở Google Colab ↗', cls: 'btn btn-green', onClick: function () { window.open('https://colab.research.google.com/#create=true', '_blank', 'noopener'); } }
+          ]
+        });
+      }
+
+      function copyRawVideoLinksForNotebookLm(targetVideos) {
+        var list = (targetVideos && targetVideos.length > 0) ? targetVideos : state.filteredVideos.slice(0, 30);
+        if (list.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Chưa có video nào để Copy link!', 'warn');
+        var ytOnly = list.filter(function (v) { return String(v.Platform || '').toUpperCase() === 'YOUTUBE' && v.VideoUrl; });
+        var useList = ytOnly.length > 0 ? ytOnly : list.filter(function (v) { return Boolean(v.VideoUrl); });
+        var urlsText = useList.map(function (v) { return v.VideoUrl; }).join('\n');
+        MOD_01_CORE_UTILS.copyPlainText(urlsText, '✓ Đã Copy ' + useList.length + ' link Video sạch (mỗi dòng 1 link)! Đang mở NotebookLM -> Add Sources -> YouTube/Website -> Ctrl+V!');
+        useList.forEach(function (v) { v.PipelineStatus = 'NBLM_ADDED'; });
+        MOD_02_STORAGE_ADAPTER.bulkPut('video_vault', useList).then(reload);
+        window.open('https://notebooklm.google.com/', '_blank', 'noopener');
+      }
+
       var state = {
         allVideos: [],
         filteredVideos: [],
@@ -46,11 +398,17 @@
         rssChannels: [],
         lastPullVideosMs: 0,
         compareOpen: false,
-        intelFilters: { noHype: false, hasChapters: false, freeCostOnly: false, highSignal: false, hasWeaponLinks: false },
+        intelFilters: { onlyNew: false, noHype: false, hasChapters: false, freeCostOnly: false, highSignal: false, hasWeaponLinks: false },
+        autoSyncEnabled: true,
+        autoSyncBusy: false,
+        autoSyncTimer: null,
+        seenVideoMap: {},
+        newBatchMap: {},
         localSortMode: 'default',
         commentsCacheByUuid: {},
         activeSummaryTpl: 'SOP',
         aiSummaryCacheByUuid: {},
+        transcriptByUuid: {},
         goldenTsCacheByUuid: {},
         viewLayoutMode: 'cards'
       };
@@ -335,14 +693,93 @@
       }
 
       /* Dong bo Video moi tu Sheet 7 (Tampermonkey TikTok/FB/Drive/YT-0Q & RSS Trigger chay ngam!) */
-      function pullVideosFromSheets(silent) {
+
+      /* === V4.9.0: TU DONG HUT VIDEO VE TAB 8 (HANDS-FREE AUTO-SYNC) + NHAN NEW + SAP MOI -> CU === */
+      function loadNewAndSeenMaps() {
+        try { state.seenVideoMap = JSON.parse(MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.TAB8_SEEN_MAP, '{}')) || {}; } catch (e) { state.seenVideoMap = {}; }
+        try { state.newBatchMap = JSON.parse(MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.TAB8_NEW_BATCH, '{}')) || {}; } catch (e) { state.newBatchMap = {}; }
+      }
+      function saveNewAndSeenMaps() {
+        var sKeys = Object.keys(state.seenVideoMap);
+        if (sKeys.length > 3500) {
+          var trimS = {};
+          sKeys.slice(-2500).forEach(function (k) { trimS[k] = 1; });
+          state.seenVideoMap = trimS;
+        }
+        MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.TAB8_SEEN_MAP, JSON.stringify(state.seenVideoMap));
+        MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.TAB8_NEW_BATCH, JSON.stringify(state.newBatchMap));
+      }
+      function markVideosAsFreshNew(videosArr) {
+        loadNewAndSeenMaps();
         var nowMs = Date.now();
-        if (silent && (nowMs - state.lastPullVideosMs < 20000)) return Promise.resolve();
+        (videosArr || []).forEach(function (v, idx) {
+          if (!v || !v.VideoUUID) return;
+          state.newBatchMap[v.VideoUUID] = nowMs - idx;
+          delete state.seenVideoMap[v.VideoUUID];
+        });
+        saveNewAndSeenMaps();
+      }
+      function markVideoSeen(uuid) {
+        if (!uuid) return;
+        state.seenVideoMap[uuid] = 1;
+        if (state.newBatchMap[uuid]) delete state.newBatchMap[uuid];
+        saveNewAndSeenMaps();
+      }
+      function markAllNewVideosSeen() {
+        loadNewAndSeenMaps();
+        (state.allVideos || []).forEach(function (v) { if (v && v.VideoUUID) state.seenVideoMap[v.VideoUUID] = 1; });
+        state.newBatchMap = {};
+        saveNewAndSeenMaps();
+        MOD_01_CORE_UTILS.AppToast.show('Đã tắt toàn bộ nhãn NEW sau khi xem xong!', 'ok');
+        render();
+      }
+      function isVideoBrandNew(v) {
+        if (!v || !v.VideoUUID) return false;
+        if (state.newBatchMap && state.newBatchMap[v.VideoUUID]) return true;
+        if (state.seenVideoMap && state.seenVideoMap[v.VideoUUID]) return false;
+        var st = String(v.PipelineStatus || 'NEW').toUpperCase();
+        if (st !== 'NEW') return false;
+        var updMs = Date.parse(v.UpdatedAt || '') || 0;
+        return updMs > 0 && (Date.now() - updMs) <= 48 * 3600 * 1000;
+      }
+      function syncTab8AutoSyncBtnUI() {
+        var b = document.getElementById('btnTab8AutoSyncToggle');
+        if (!b) return;
+        b.className = state.autoSyncEnabled ? 'btn btn-green' : 'btn';
+        b.textContent = state.autoSyncEnabled ? 'Tự Nhận Video: BẬT' : 'Tự Nhận Video: TẮT';
+      }
+      function hasGasBackendConfigured() {
+        return Boolean(String(MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.GAS_URL, '') || '').trim());
+      }
+      function setupTab8LiveAutoSyncHooks() {
+        loadNewAndSeenMaps();
+        state.autoSyncEnabled = MOD_01_CORE_UTILS.safeStorage.get(MOD_00_CONFIG.STORAGE_KEYS.TAB8_AUTO_SYNC, 'true') !== 'false';
+        syncTab8AutoSyncBtnUI();
+        var triggerSilent = function () {
+          if (!state.autoSyncEnabled || document.hidden || !hasGasBackendConfigured()) return;
+          pullVideosFromSheets(true);
+        };
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) triggerSilent(); });
+        window.addEventListener('focus', triggerSilent);
+        if (state.autoSyncTimer) clearInterval(state.autoSyncTimer);
+        state.autoSyncTimer = setInterval(function () {
+          var tab8El = document.getElementById('tab8');
+          if (tab8El && tab8El.classList.contains('active')) triggerSilent();
+        }, 20000);
+      }
+
+      function pullVideosFromSheets(silent) {
+        if (state.autoSyncBusy) return Promise.resolve();
+        var nowMs = Date.now();
+        if (silent && (nowMs - state.lastPullVideosMs < 10000)) return Promise.resolve();
+        if (silent && !hasGasBackendConfigured()) return Promise.resolve();
+        state.autoSyncBusy = true;
         state.lastPullVideosMs = nowMs;
 
         return MOD_02_STORAGE_ADAPTER.callGasBackend({ action: 'pullVideosFromSheets' }).then(function (res) {
+          state.autoSyncBusy = false;
           if (!res || !res.ok || !Array.isArray(res.records)) {
-            if (!silent) MOD_01_CORE_UTILS.AppToast.show((res && res.error) || 'Cần cập nhật Code.gs v2.4.0 để đồng bộ Video mới.', 'warn');
+            if (!silent) MOD_01_CORE_UTILS.AppToast.show((res && res.error) || 'Chưa kết nối GAS URL hoặc cần cập nhật Code.gs.', 'warn');
             return;
           }
           if (res.records.length === 0) {
@@ -353,15 +790,20 @@
             var locById = {};
             (localRows || []).forEach(function (lr) { locById[lr.VideoUUID] = lr; });
             var toUpsert = [];
+            var brandNewOnes = [];
             res.records.forEach(function (sr) {
+              sr.DurationLabel = sanitizeDurationLabel(sr.DurationLabel, sr.DurationSec);
               var loc = locById[sr.VideoUUID];
-              if (!loc || String(sr.UpdatedAt || '') > String(loc.UpdatedAt || '')) {
-                var merged = loc ? Object.assign({}, loc, sr) : sr;
-                if (loc) {
-                  merged.IsSavedVault = Boolean(loc.IsSavedVault) || Boolean(sr.IsSavedVault);
-                  merged.DriveArchiveUrl = loc.DriveArchiveUrl || sr.DriveArchiveUrl;
-                  merged.UserNote = loc.UserNote || sr.UserNote;
-                }
+              if (!loc) {
+                toUpsert.push(sr);
+                brandNewOnes.push(sr);
+              } else if (String(sr.UpdatedAt || '') > String(loc.UpdatedAt || '')) {
+                var merged = Object.assign({}, loc, sr);
+                merged.IsSavedVault = Boolean(loc.IsSavedVault) || Boolean(sr.IsSavedVault);
+                merged.DriveArchiveUrl = loc.DriveArchiveUrl || sr.DriveArchiveUrl;
+                merged.UserNote = loc.UserNote || sr.UserNote;
+                merged.DeepDive3MinMd = loc.DeepDive3MinMd || sr.DeepDive3MinMd || '';
+                merged.SentToBrainFlag = Boolean(loc.SentToBrainFlag || sr.SentToBrainFlag);
                 toUpsert.push(merged);
               }
             });
@@ -369,12 +811,27 @@
               if (!silent) MOD_01_CORE_UTILS.AppToast.show('Tab 8 đã là danh sách Video mới nhất!', 'ok');
               return;
             }
+            if (brandNewOnes.length > 0) {
+              markVideosAsFreshNew(brandNewOnes);
+              state.page = 1;
+              state.selectedId = brandNewOnes[0].VideoUUID;
+            }
             return MOD_02_STORAGE_ADAPTER.bulkPut('video_vault', toUpsert).then(function () {
-              if (!silent) MOD_01_CORE_UTILS.AppToast.show('Đã đồng bộ +' + toUpsert.length + ' Video mới từ Tampermonkey / Trigger RSS!', 'ok');
+              if (brandNewOnes.length > 0) {
+                MOD_01_CORE_UTILS.AppToast.show(
+                  (silent ? 'AUTO-SYNC TAB 8: ' : 'Đồng bộ xong! ') +
+                  'Đã tự hút +' + brandNewOnes.length + ' video MỚI (gắn nhãn NEW & xếp lên đầu)!',
+                  'ok'
+                );
+              } else if (!silent) {
+                MOD_01_CORE_UTILS.AppToast.show('Đã cập nhật ' + toUpsert.length + ' video từ Sheets!', 'ok');
+              }
+              MOD_01_CORE_UTILS.EventBus.emit('DB_CHANGED');
               return reload();
             });
           });
         }).catch(function (err) {
+          state.autoSyncBusy = false;
           if (!silent) MOD_01_CORE_UTILS.AppToast.show('Lỗi đồng bộ Video: ' + err.message, 'err');
         });
       }
@@ -423,6 +880,8 @@
                       PipelineStatus: 'NEW', IsSavedVault: false, DriveArchiveUrl: '', DriveFolderPath: '', LocalSavedFlag: false, UserNote: '', IsDeleted: false, UpdatedAt: now
                     }, v);
                   }).filter(function (x) { return Boolean(x.VideoUrl); });
+                  markVideosAsFreshNew(clean);
+                  state.page = 1;
                   MOD_02_STORAGE_ADAPTER.bulkPut('video_vault', clean).then(function () {
                     MOD_01_CORE_UTILS.AppModal.close();
                     MOD_01_CORE_UTILS.AppToast.show('Đã nạp +' + clean.length + ' video từ JSON vào Tab 8!', 'ok');
@@ -1058,7 +1517,11 @@
           label: '4. Giảng Dạy / EMI-CLIL',
           guide: 'Chuyển hóa thành học liệu giảng dạy EMI/CLIL: Bảng thuật ngữ Anh–Việt cốt lõi, 3 ý giảng dễ hiểu và 5 câu hỏi trắc nghiệm kiểm tra nhanh.'
         }
-      };
+,
+        DEEP_DIVE: {
+          label: '5. Deep-Dive 5 Lớp (NotebookLM)',
+          guide: 'Phân tích CỰC SÂU khai thác 100% giá trị từ lời thoại (transcript) theo đúng 5 lớp: (1) Bản chất cốt lõi & Mô hình tư duy (Mental Models); (2) Quy trình thực thi từng bước chi tiết kèm Mốc Giây Vàng [MM:SS]; (3) Kho Vũ Khí Ẩn (gom sạch mọi Prompt, System Rules, GitHub Repo, thư viện, lệnh CLI xuất hiện); (4) Phản biện & Điểm Mù (chỗ nào tác giả lướt nhanh, chi phí ẩn, rủi ro thực tế); (5) Kế Hoạch Áp Dụng Ngay vào hệ thống cá nhân (3 việc làm ngay hôm nay).'
+        }      };
 
       function parseTimeInputToSec(str) {
         var s = String(str || '').trim();
@@ -1206,7 +1669,7 @@
           '- Link gốc: ' + v.VideoUrl,
           '- Kênh: ' + v.ChannelName + ' | Tech Stack: ' + (v.TechStackTags || '-'),
           chaps,
-          '- Mô tả chi tiết:\n' + String(v.DescriptionPreview || '').substring(0, 2200)
+          (state.transcriptByUuid && state.transcriptByUuid[v.VideoUUID] ? ('- TOÀN BỘ LỜI THOẠI / TRANSCRIPT VIDEO (ĐỌC KỸ & PHÂN TÍCH DEEP-DIVE):\n' + String(state.transcriptByUuid[v.VideoUUID]).substring(0, 22000)) : ('- Mô tả chi tiết:\n' + String(v.DescriptionPreview || '').substring(0, 2200)))
         ].join('\n');
       }
 
@@ -1856,9 +2319,10 @@
         }
         var topicFolder = String((document.getElementById('tab8TopicFolderInp') && document.getElementById('tab8TopicFolderInp').value) || '01_Vibe_Code_Workflow').trim();
 
-        // 1. Luu ve may (.BAT yt-dlp + Danh sach Offline .HTML)
+        var customDriveUrl = loadCustomDriveUrl();
+        // 1. Luu file .BAT (Zero-Disk rclone -> Drive neu co Link Drive, hoac yt-dlp cuc bo)
         if (doSavePc) {
-          var bat = buildLocalYtDlpBat(targetVideos, topicFolder);
+          var bat = customDriveUrl ? buildZeroDiskRcloneBat(targetVideos, topicFolder, customDriveUrl) : buildLocalYtDlpBat(targetVideos, topicFolder);
           triggerTextDownload(bat.fileName, bat.content, 'text/plain;charset=utf-8');
           var catHtml = buildLocalOfflineHtmlCatalog(targetVideos, topicFolder);
           setTimeout(function () {
@@ -1880,6 +2344,7 @@
         MOD_02_STORAGE_ADAPTER.callGasBackend({
           action: 'archiveVideosToDriveSmart',
           topicFolder: topicFolder,
+          customDriveFolderUrl: customDriveUrl,
           cloneDriveMedia: true,
           videos: targetVideos
         }).then(function (res) {
@@ -1974,7 +2439,10 @@
         var chkLite = document.getElementById('t8LiteNoThumb');
         if (chkLite) chkLite.checked = state.liteNoThumb;
         return MOD_02_STORAGE_ADAPTER.getAll('video_vault', false).then(function (rows) {
-          state.allVideos = (rows || []).sort(function (a, b) {
+          state.allVideos = (rows || []).map(function (v) {
+            v.DurationLabel = sanitizeDurationLabel(v.DurationLabel, v.DurationSec);
+            return v;
+          }).sort(function (a, b) {
             return String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || ''));
           });
           render();
@@ -2119,6 +2587,7 @@
           }
           if (state.searchQuery && hay.indexOf(state.searchQuery) === -1) return false;
 
+          if (state.intelFilters.onlyNew && !isVideoBrandNew(v)) return false;
           var anyIntelFlt = state.intelFilters.noHype || state.intelFilters.hasChapters || state.intelFilters.freeCostOnly || state.intelFilters.highSignal || state.intelFilters.hasWeaponLinks;
           if (anyIntelFlt) {
             var pr = computeVideoIntelProfile(v);
@@ -2132,8 +2601,21 @@
         });
 
         // Sap xep cuc bo theo Signal Score hoac Views/Ngay (Dot bien) ngay lap tuc 0 ton Quota!
-        var sortModeNow = (document.getElementById('tab8SortSelect') && document.getElementById('tab8SortSelect').value) || 'relevance';
-        if (sortModeNow === 'signal') {
+        var sortModeNow = (document.getElementById('tab8SortSelect') && document.getElementById('tab8SortSelect').value) || 'newest_captured';
+        if (sortModeNow === 'newest_captured') {
+          state.filteredVideos.sort(function (a, b) {
+            var aNew = isVideoBrandNew(a) ? 1 : 0;
+            var bNew = isVideoBrandNew(b) ? 1 : 0;
+            if (bNew !== aNew) return bNew - aNew;
+            var aTs = Number((state.newBatchMap && state.newBatchMap[a.VideoUUID]) || 0);
+            var bTs = Number((state.newBatchMap && state.newBatchMap[b.VideoUUID]) || 0);
+            if (bTs !== aTs) return bTs - aTs;
+            var aUpd = String(a.UpdatedAt || a.PublishedAt || '');
+            var bUpd = String(b.UpdatedAt || b.PublishedAt || '');
+            if (bUpd !== aUpd) return bUpd.localeCompare(aUpd);
+            return String(b.PublishedAt || '').localeCompare(String(a.PublishedAt || ''));
+          });
+        } else if (sortModeNow === 'signal') {
           state.filteredVideos.sort(function (a, b) { return computeVideoIntelProfile(b).signalScore - computeVideoIntelProfile(a).signalScore; });
         } else if (sortModeNow === 'velocity') {
           state.filteredVideos.sort(function (a, b) { return computeVideoIntelProfile(b).viewsPerDay - computeVideoIntelProfile(a).viewsPerDay; });
@@ -2171,7 +2653,8 @@
         renderTableViewMode(pageItems);
 
         listEl.innerHTML = pageItems.map(function (v) {
-          var cls = v.VideoUUID === state.selectedId ? 'list-item selected' : 'list-item';
+          var isNewVid = isVideoBrandNew(v);
+          var cls = (v.VideoUUID === state.selectedId ? 'list-item selected' : 'list-item') + (isNewVid ? ' t8-vid-is-new' : '');
           var isChk = Boolean(state.checkedIds[v.VideoUUID]);
           var pr = computeVideoIntelProfile(v);
           var thumbHtml = (!state.liteNoThumb && v.ThumbnailUrl)
@@ -2184,6 +2667,8 @@
               thumbHtml +
               '<div style="flex:1;min-width:0;">' +
                 '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:3px;">' +
+                  (isNewVid ? '<span class="badge-today-hot">NEW</span>' : '') +
+                  (v.DeepDive3MinMd ? '<span class="badge badge-green" style="font-size:10px;">Đã xử lý 3p</span>' : '') +
                   '<span class="t8-plat-badge ' + getPlatformBadgeClass(v.Platform) + '">' + esc(v.Platform) + '</span>' +
                   '<span class="t8-dur-pill">' + esc(v.DurationLabel || '00:00') + '</span>' +
                   '<span class="' + pr.qualityCls + '" style="font-size:9.5px;padding:1px 5px;">' + pr.signalScore + 'đ</span>' +
@@ -2200,7 +2685,7 @@
                     (pr.likeRatioPct > 0 ? (' • 👍' + pr.likeRatioPct.toFixed(1) + '%') : '') +
                     (pr.viewsPerDay >= 500 ? (' • ' + pr.viewsPerDay.toLocaleString() + '/ng') : '') +
                   '</span>' +
-                  '<button type="button" class="btn btn-primary" data-t8-pop="' + esc(v.VideoUUID) + '" style="padding:2px 7px;font-size:10.5px;">▶ Xem</button>' +
+                  '<div style="display:flex;gap:4px;"><button type="button" class="btn" data-t8-to-studio="' + esc(v.VideoUUID) + '" style="padding:2px 7px;font-size:10.5px;border-color:#7c3aed;color:#5b21b6;font-weight:700;">+ Xử Lý 3p</button><button type="button" class="btn btn-primary" data-t8-pop="' + esc(v.VideoUUID) + '" style="padding:2px 7px;font-size:10.5px;">Xem</button></div>' +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -2226,12 +2711,21 @@
             if (found) openVideoPopupPlayer(found);
           };
         }
+        var stuBtns = listEl.querySelectorAll('[data-t8-to-studio]');
+        for (var si = 0; si < stuBtns.length; si++) {
+          stuBtns[si].onclick = function (ev) {
+            ev.stopPropagation();
+            var uid = this.getAttribute('data-t8-to-studio');
+            if (typeof MOD_19_VIDEO_STUDIO !== 'undefined') MOD_19_VIDEO_STUDIO.addVideosToQueue([uid], true);
+          };
+        }
         var rowsDom = listEl.querySelectorAll('.list-item');
         for (var ri = 0; ri < rowsDom.length; ri++) {
           rowsDom[ri].onclick = function () {
             var nextId = this.getAttribute('data-t8-id');
             if (state.selectedId !== nextId) state.inlinePlayUuid = null;
             state.selectedId = nextId;
+            markVideoSeen(nextId);
             render();
           };
         }
@@ -2336,18 +2830,30 @@
             '</div>' +
             cmtSectionHtml;
         } else if (tab === 'drive') {
+          var savedCustomDrv = loadCustomDriveUrl();
+          var customFid = extractDriveFolderIdClient(savedCustomDrv);
+          var checkedNowCnt = getCheckedVideosList().length;
           subHtml =
-            '<div class="section-block" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:11px 13px;">' +
-              '<div class="section-label" style="color:#166534;">Cây Thư Mục Khoa Học Trên Google Drive (Scale-Up Hàng Nghìn Video)</div>' +
-              '<div style="font-size:12.5px;margin-bottom:8px;">' +
-                '<strong>Đường dẫn dự kiến / đã lưu:</strong> <code>' + esc(active.DriveFolderPath || ('0H_VIDEO_RESEARCH / 01_BY_TOPIC / ' + (active.TopicGroup || '01_Vibe_Code_Workflow') + ' / ' + String(active.PublishedAt || MOD_01_CORE_UTILS.nowIso()).slice(0, 7) + ' / ' + active.Platform)) + '</code><br>' +
-                (active.Platform === 'GOOGLE_DRIVE' ? '<span style="color:#047857;font-weight:700;">★ Video Google Drive: Khi bấm Upload Drive sẽ CLONE THẲNG FILE VIDEO GỐC (.mp4/.mkv) về thư mục trên!</span>' : 'Tạo Thẻ Hồ Sơ Video HTML (nhúng phát lại + mô tả 5 màu + link gốc) &amp; tự cập nhật mục lục tổng <code>_MASTER_VIDEO_INDEX.html</code>.') +
+            '<div class="section-block" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:12px 13px;margin-bottom:10px;">' +
+              '<div class="section-label" style="color:#166534;">1. Nhập Link Thư Mục Google Drive Đích (Lưu Vĩnh Viễn MP4 + Sub — Không Tốn Ổ Cứng Máy)</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+                '<input id="tab8CustomDriveUrlInp" type="text" class="text-input" style="flex:1;min-width:220px;font-size:12px;" value="' + esc(savedCustomDrv) + '" placeholder="Dán link thư mục Google Drive đích (VD: https://drive.google.com/drive/folders/1AbC...) — để trống dùng 0H mặc định">' +
+                '<button type="button" class="btn btn-primary" id="btnTab8SaveCustomDrive" style="padding:5px 11px;font-size:12px;font-weight:700;">Lưu Link Drive</button>' +
+                (customFid ? ('<a class="btn btn-green" href="https://drive.google.com/drive/folders/' + esc(customFid) + '" target="_blank" rel="noopener" style="padding:5px 9px;font-size:11.5px;text-decoration:none;">Mở Drive Đích ↗</a>') : '') +
               '</div>' +
-              '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
-                '<button type="button" class="btn btn-green" id="btnTab8OneSaveBoth">Lưu Máy + Upload Drive 0H (Video Này)</button>' +
-                '<button type="button" class="btn btn-primary" id="btnTab8OneUploadDrive">Chỉ Upload Drive 0H</button>' +
-                '<button type="button" class="btn" id="btnTab8OneDlBat">Tải File .BAT (yt-dlp)</button>' +
-                (active.DriveArchiveUrl ? '<a class="btn btn-green" href="' + esc(active.DriveArchiveUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Mở File Đã Lưu Trên Drive ↗</a>' : '') +
+              '<div style="font-size:12px;color:#065f46;line-height:1.5;margin-bottom:9px;">' +
+                (customFid ? ('<strong>✓ Đã khóa thư mục Drive đích (ID: <code>' + esc(customFid) + '</code>)</strong> — ') : '<strong>Thư mục mặc định:</strong> <code>0H_VIDEO_RESEARCH</code> — ') +
+                'Cây thư mục chuẩn tự sinh: <code>01_BY_TOPIC / ' + esc(active.TopicGroup || '01_Vibe_Code_Workflow') + ' / ' + esc(String(active.PublishedAt || MOD_01_CORE_UTILS.nowIso()).slice(0, 7)) + ' / ' + esc(active.Platform) + ' / [Thời lượng]__Ngày__Kênh__Tiêu đề/</code> (gồm <strong>video.mp4</strong> + <strong>02_TRANSCRIPT_CLEAN.md</strong> + <strong>_VISUAL_CATALOG.html</strong> + <strong>00_NOTEBOOKLM_MEGA_PACK/</strong>).' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<button type="button" class="btn btn-green" id="btnTab8OneColabCloud" style="font-weight:800;background:#059669;border-color:#059669;">☁️ Colab Cloud: Tải .MP4 Gốc + Bóc Sub → Drive (' + (checkedNowCnt > 1 ? (checkedNowCnt + ' Video Đang Tick') : 'Video Này') + ')</button>' +
+                '<button type="button" class="btn btn-primary" id="btnTab8OneZeroDiskBat" title="Tải tạm -> rclone đẩy thẳng lên Google Drive đích -> tự xóa sạch file tạm trên máy tính">🚀 .BAT Zero-Disk (rclone → Drive)</button>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn" id="btnTab8OneUploadDrive" style="font-size:11.5px;">Lưu Thẻ Hồ Sơ .HTML Lên Drive</button>' +
+                '<button type="button" class="btn" id="btnTab8OneSaveBoth" style="font-size:11.5px;">Lưu Hồ Sơ + Tải .BAT</button>' +
+                '<button type="button" class="btn" id="btnTab8OneDlBat" style="font-size:11.5px;">Tải .BAT yt-dlp Cục Bộ</button>' +
+                (active.DriveArchiveUrl ? '<a class="btn btn-green" href="' + esc(active.DriveArchiveUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;font-size:11.5px;">Mở File Đã Lưu ↗</a>' : '') +
               '</div>' +
             '</div>';
         } else if (tab === 'nblm') {
@@ -2363,11 +2869,20 @@
               '<div class="section-label">1. 4 Mẫu Tóm Tắt Cấu Trúc AI &amp; Dịch Quy Trình Claude/Cursor -&gt; Gemini Pro 0đ</div>' +
               '<div class="t8-pill-row" style="margin-bottom:8px;">' + tplBtnsHtml + '</div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
-                '<button type="button" class="btn btn-primary" id="btnTab8RunAiSummary">Chạy Tóm Tắt AI Ngay</button>' +
-                '<button type="button" class="btn" id="btnTab8TranslateGem0d" style="background:#faf5ff;border-color:#c084fc;color:#6b21a8;font-weight:700;">Dịch Claude/Cursor -&gt; Gemini 0đ</button>' +
+                '<button type="button" class="btn btn-primary" id="btnTab8RunAiSummary" style="font-weight:800;">⚡ Chạy AI Phân Tích Ngay</button>' +
+                '<button type="button" class="btn" id="btnTab8CopyDeepDivePrompt" style="background:#faf5ff;border-color:#a855f7;color:#5b21b6;font-weight:800;">🧠 Copy Siêu Prompt Deep-Dive 5 Lớp (NBLM)</button>' +
+                '<button type="button" class="btn btn-primary" id="btnTab8CopyBatchLinksSub3" style="background:#7c3aed;border-color:#7c3aed;">📋 Copy ' + (getCheckedVideosList().length > 0 ? (getCheckedVideosList().length + ' Link Đang Tick') : 'Link Video Này') + ' → NBLM ↗</button>' +
+                '<button type="button" class="btn" id="btnTab8TranslateGem0d">Dịch Claude/Cursor -&gt; Gemini 0đ</button>' +
                 '<button type="button" class="btn btn-green" id="btnTab8SendToTab1">Lưu Thẻ Học (Tab 1)</button>' +
                 '<button type="button" class="btn" id="btnTab8SendToTab6">Lưu Prompt (Tab 6)</button>' +
-                '<button type="button" class="btn" id="btnTab8CopyNblmOne">Copy Link + Mở NotebookLM ↗</button>' +
+                '<button type="button" class="btn" id="btnTab8CopyNblmOne" style="display:none;">Copy 1 Link</button>' +
+              '</div>' +
+              '<div style="margin-bottom:8px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:7px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
+                  '<strong style="font-size:11.5px;color:var(--primary);">📝 Dán hoặc Nạp File Lời Thoại / Sub (.txt / .srt / .md từ Colab/Whisper) để AI Deep-Dive 100% nội dung:</strong>' +
+                  '<label class="btn" style="padding:2px 8px;font-size:11px;cursor:pointer;">📂 Nạp File .TXT/.SRT/.MD<input type="file" id="tab8TranscriptFileInp" accept=".txt,.srt,.vtt,.md" style="display:none;"></label>' +
+                '</div>' +
+                '<textarea id="tab8TranscriptPasteInp" class="text-area" rows="3" style="font-size:11.5px;" placeholder="Dán toàn bộ phụ đề / transcript video vào đây (nếu để trống AI sẽ đọc mô tả video; nếu có transcript AI sẽ phân tích sâu toàn bộ lời thoại!)...">' + esc(state.transcriptByUuid[active.VideoUUID] || '') + '</textarea>' +
               '</div>' +
               '<div class="code-box" id="tab8AiSummaryOutBox" style="max-height:280px;">' +
                 '<button type="button" class="code-copy-btn" id="btnTab8CopyNblmPrompt">Copy</button>' +
@@ -2535,12 +3050,82 @@
           });
         };
 
+        var bSvDrv = document.getElementById('btnTab8SaveCustomDrive');
+        if (bSvDrv) {
+          bSvDrv.onclick = function () {
+            var val = String((document.getElementById('tab8CustomDriveUrlInp') && document.getElementById('tab8CustomDriveUrlInp').value) || '').trim();
+            if (val && !extractDriveFolderIdClient(val)) {
+              return MOD_01_CORE_UTILS.AppToast.show('Link Google Drive không hợp lệ (cần dạng https://drive.google.com/drive/folders/...)', 'warn');
+            }
+            saveCustomDriveUrl(val);
+            MOD_01_CORE_UTILS.AppToast.show(val ? ('✓ Đã khóa Thư mục Google Drive đích! Mọi file Colab Cloud, rclone & Upload Drive sẽ lưu thẳng vào đây.') : 'Đã quay về thư mục mặc định 0H_VIDEO_RESEARCH.', 'ok');
+            render();
+          };
+        }
+        var bOneColab = document.getElementById('btnTab8OneColabCloud');
+        if (bOneColab) {
+          bOneColab.onclick = function () {
+            var picked = getCheckedVideosList();
+            downloadColabCloudNotebookForVideos(picked.length > 0 ? picked : [active]);
+          };
+        }
+        var bOneZdBat = document.getElementById('btnTab8OneZeroDiskBat');
+        if (bOneZdBat) {
+          bOneZdBat.onclick = function () {
+            var picked = getCheckedVideosList();
+            var list = picked.length > 0 ? picked : [active];
+            var topic = String((document.getElementById('tab8TopicFolderInp') && document.getElementById('tab8TopicFolderInp').value) || active.TopicGroup || '01_Vibe_Code_Workflow').trim();
+            var zd = buildZeroDiskRcloneBat(list, topic, loadCustomDriveUrl());
+            triggerTextDownload(zd.fileName, zd.content, 'text/plain;charset=utf-8');
+            MOD_01_CORE_UTILS.AppToast.show('✓ Đã tải ' + zd.fileName + ' (trong thư mục Downloads) — tải tạm -> đẩy thẳng Google Drive -> tự xóa sạch file tạm!', 'ok');
+          };
+        }
         var bOneBoth = document.getElementById('btnTab8OneSaveBoth');
         if (bOneBoth) bOneBoth.onclick = function () { executeBatchSaveAndUpload([active], true, true); };
         var bOneDr = document.getElementById('btnTab8OneUploadDrive');
         if (bOneDr) bOneDr.onclick = function () { executeBatchSaveAndUpload([active], false, true); };
         var bOneBat = document.getElementById('btnTab8OneDlBat');
-        if (bOneBat) bOneBat.onclick = function () { executeBatchSaveAndUpload([active], true, false); };
+        if (bOneBat) bOneBat.onclick = function () {
+          var topic = String((document.getElementById('tab8TopicFolderInp') && document.getElementById('tab8TopicFolderInp').value) || active.TopicGroup || '01_Vibe_Code_Workflow').trim();
+          var bat = buildLocalYtDlpBat([active], topic);
+          triggerTextDownload(bat.fileName, bat.content, 'text/plain;charset=utf-8');
+          MOD_01_CORE_UTILS.AppToast.show('✓ Đã tải ' + bat.fileName + ' vào thư mục Downloads!', 'ok');
+        };
+        var bDeepP = document.getElementById('btnTab8CopyDeepDivePrompt');
+        if (bDeepP) {
+          bDeepP.onclick = function () {
+            var picked = getCheckedVideosList();
+            var pr = buildNotebookLmDeepDiveMasterPrompt(picked.length > 0 ? picked : [active]);
+            MOD_01_CORE_UTILS.copyPlainText(pr, '✓ Đã Copy Siêu Prompt Deep-Dive 5 Lớp! Dán thẳng vào ô chat NotebookLM để khai thác 100% nội dung video!');
+          };
+        }
+        var bBatchLnk3 = document.getElementById('btnTab8CopyBatchLinksSub3');
+        if (bBatchLnk3) {
+          bBatchLnk3.onclick = function () {
+            var picked = getCheckedVideosList();
+            copyRawVideoLinksForNotebookLm(picked.length > 0 ? picked : [active]);
+          };
+        }
+        var trTa = document.getElementById('tab8TranscriptPasteInp');
+        if (trTa) {
+          trTa.oninput = function () { state.transcriptByUuid[active.VideoUUID] = this.value || ''; };
+        }
+        var trFile = document.getElementById('tab8TranscriptFileInp');
+        if (trFile) {
+          trFile.onchange = function (ev) {
+            var f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            var rd = new FileReader();
+            rd.onload = function () {
+              var txt = String(rd.result || '');
+              state.transcriptByUuid[active.VideoUUID] = txt;
+              var ta = document.getElementById('tab8TranscriptPasteInp');
+              if (ta) ta.value = txt;
+              MOD_01_CORE_UTILS.AppToast.show('✓ Đã nạp ' + Math.round(txt.length / 1024) + ' KB lời thoại từ ' + f.name + '! Bấm "⚡ Chạy AI Phân Tích Ngay" để Deep-Dive 100% nội dung!', 'ok');
+            };
+            rd.readAsText(f, 'UTF-8');
+          };
+        }
 
         var bNblm1 = document.getElementById('btnTab8CopyNblmOne');
         if (bNblm1) bNblm1.onclick = function () {
@@ -2762,6 +3347,36 @@
         document.getElementById('btnTab8ScanDriveFolder').onclick = openScanDriveFolderModal;
         document.getElementById('btnTab8DriveDork').onclick = openDriveDorkModal;
         document.getElementById('btnTab8KeysModal').onclick = openKeysConfigModal;
+        var bAutoT8 = document.getElementById('btnTab8AutoSyncToggle');
+        if (bAutoT8) {
+          bAutoT8.onclick = function () {
+            state.autoSyncEnabled = !state.autoSyncEnabled;
+            MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.TAB8_AUTO_SYNC, state.autoSyncEnabled ? 'true' : 'false');
+            syncTab8AutoSyncBtnUI();
+            MOD_01_CORE_UTILS.AppToast.show(state.autoSyncEnabled ? 'ĐÃ BẬT Tự Nhận Video: Quay lại từ YouTube là tự hút về ngay!' : 'Đã tắt Tự Nhận Video tự động.', 'info');
+            if (state.autoSyncEnabled) pullVideosFromSheets(true);
+          };
+        }
+        var bSeenAll = document.getElementById('btnTab8MarkAllSeen');
+        if (bSeenAll) bSeenAll.onclick = markAllNewVideosSeen;
+        var bSendStu = document.getElementById('btnTab8SendToDeepStudio');
+        if (bSendStu) {
+          bSendStu.onclick = function () {
+            var picked = getCheckedVideosList();
+            if (picked.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Hãy tick chọn ít nhất 1 video (hoặc bấm Tick Tất Cả)!', 'warn');
+            if (typeof MOD_19_VIDEO_STUDIO !== 'undefined') MOD_19_VIDEO_STUDIO.addVideosToQueue(picked, true);
+          };
+        }
+        var bMoreB = document.getElementById('btnTab8ToggleMoreBatch');
+        if (bMoreB) {
+          bMoreB.onclick = function () {
+            var g = document.getElementById('tab8MoreBatchGroup');
+            if (!g) return;
+            var open = g.style.display === 'none';
+            g.style.display = open ? 'inline-flex' : 'none';
+            this.textContent = open ? 'Thu gọn ^' : 'Thêm công cụ v';
+          };
+        }
         document.getElementById('btnTab8PullVideos').onclick = function () {
           var b = this; b.disabled = true; b.textContent = 'Đang đồng bộ...';
           pullVideosFromSheets(false).then(function () { b.disabled = false; b.textContent = 'Đồng Bộ Video'; });
@@ -2846,6 +3461,10 @@
         document.getElementById('btnTab8SavePcAndDrive').onclick = function () { executeBatchSaveAndUpload(getCheckedVideosList(), true, true); };
         document.getElementById('btnTab8UploadDriveOnly').onclick = function () { executeBatchSaveAndUpload(getCheckedVideosList(), false, true); };
         document.getElementById('btnTab8SavePcOnly').onclick = function () { executeBatchSaveAndUpload(getCheckedVideosList(), true, false); };
+        var bColabB = document.getElementById('btnTab8ColabCloudBatch');
+        if (bColabB) bColabB.onclick = function () { downloadColabCloudNotebookForVideos(getCheckedVideosList()); };
+        var bRawLnkB = document.getElementById('btnTab8CopyRawLinksBatch');
+        if (bRawLnkB) bRawLnkB.onclick = function () { copyRawVideoLinksForNotebookLm(getCheckedVideosList()); };
         document.getElementById('btnTab8CopyNblmBatch').onclick = openNotebookLmAutoBatcherModal;
         document.getElementById('btnTab8SynthMulti').onclick = openMultiVideoSynthesisModal;
         document.getElementById('btnTab8WhisperBat').onclick = function () {
@@ -2860,11 +3479,18 @@
       }
 
       return {
-        init: function () { bindControls(); return reload(); },
+        init: function () { bindControls(); setupTab8LiveAutoSyncHooks(); return reload(); },
+        isVideoBrandNew: isVideoBrandNew,
+        markVideosAsFreshNew: markVideosAsFreshNew,
         reload: reload,
         setSearch: setSearch,
         computeDurationBoundsSec: computeDurationBoundsSec,
         buildLocalYtDlpBat: buildLocalYtDlpBat,
+        sanitizeDurationLabel: sanitizeDurationLabel,
+        extractDriveFolderIdClient: extractDriveFolderIdClient,
+        buildColabCloudArchiveNotebook: buildColabCloudArchiveNotebook,
+        buildZeroDiskRcloneBat: buildZeroDiskRcloneBat,
+        buildNotebookLmDeepDiveMasterPrompt: buildNotebookLmDeepDiveMasterPrompt,
         PRESET_TOPICS: PRESET_TOPICS,
         pullVideosFromSheets: pullVideosFromSheets,
         normalizeVideoEntryFromUrl: normalizeVideoEntryFromUrl,

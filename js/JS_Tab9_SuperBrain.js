@@ -44,7 +44,18 @@
         isBuildingSop: false,
         activeAiMode: 'RAG',
         lastAiAnswerText: '',
-        bridgeSources: []
+        bridgeSources: [],
+        allBlueprints: [],
+        lessonModFilter: 'ALL',
+        lessonStatusFilter: 'ALL',
+        lessonSearchQuery: '',
+        lastLessonDigestText: '',
+        lastLessonDigestScope: 'ALL',
+        sopSubView: 'playbook',
+        fullPlaybookData: null,
+        pendingBatchForPlaybook: null,
+        pendingBatchLabel: '',
+        isBuildingPlaybook: false
       };
 
       function shortHash4(str) {
@@ -82,7 +93,8 @@
           MOD_02_STORAGE_ADAPTER.getAll('quarantine_items', false),
           MOD_02_STORAGE_ADAPTER.getAll('repo_profiles', false),
           MOD_02_STORAGE_ADAPTER.getAll('ai_app_vault', false),
-          MOD_02_STORAGE_ADAPTER.getAll('video_vault', false)
+          MOD_02_STORAGE_ADAPTER.getAll('video_vault', false),
+          MOD_02_STORAGE_ADAPTER.getAll('steal_blueprints', false).catch(function () { return []; })
         ]).then(function (res) {
           var catalog = [];
           var byCode = {};
@@ -180,7 +192,7 @@
           });
 
           (res[4] || []).forEach(function (v) {
-            var body = [v.Title, v.TechStackTags, v.DescriptionPreview, v.UserNote].filter(Boolean).join('\n').trim();
+            var body = v.DeepDive3MinMd ? String(v.DeepDive3MinMd) : [v.Title, v.TechStackTags, v.DescriptionPreview, v.UserNote].filter(Boolean).join('\n').trim();
             if (!v.Title) return;
             pushSrc({
               prefix: 'VD',
@@ -193,6 +205,32 @@
               archiveUrl: String(v.DriveArchiveUrl || ''),
               imageDriveUrlsJson: '',
               publishedAt: String(v.PublishedAt || v.UpdatedAt || ''),
+              rawText: body
+            });
+          });
+
+          (res[5] || []).forEach(function (bp) {
+            if (!bp || !bp.BlueprintId) return;
+            var ls = {}; try { ls = JSON.parse(bp.LessonCardJson || '{}'); } catch (e) {}
+            var body = [
+              'Chiến lược: ' + (bp.OverallVerdict || 'STEAL') + ' — ' + (bp.VerdictHeadline || ''),
+              ls.problemNature ? ('Bản chất vấn đề: ' + ls.problemNature) : '',
+              ls.corePrinciple ? ('Bí quyết chuyên gia: ' + ls.corePrinciple) : '',
+              ls.portableAssets ? ('Đồ nghề mang về: ' + ls.portableAssets) : '',
+              ls.cautionTrap ? ('Điểm cảnh giác: ' + ls.cautionTrap) : '',
+              bp.VamStackTranslation ? ('Bản dịch sang VAM 0đ:\n' + bp.VamStackTranslation) : ''
+            ].filter(Boolean).join('\n\n');
+            pushSrc({
+              prefix: 'EX',
+              sourceKind: 'EXPERT_LESSON',
+              store: 'steal_blueprints',
+              refId: bp.BlueprintId,
+              title: 'Bài học chuyên gia: ' + bp.RepoKey + ' (' + (bp.TargetModule || 'VAM') + ')',
+              sourceName: 'Surgery Lab (' + bp.RepoKey + ')',
+              url: String(bp.RepoUrl || ''),
+              archiveUrl: String(bp.LessonDriveUrl || ''),
+              imageDriveUrlsJson: '',
+              publishedAt: String(bp.UpdatedAt || bp.CreatedAt || ''),
               rawText: body
             });
           });
@@ -594,7 +632,12 @@
           var inPil = list.filter(function (a) { return a.PillarCode === pil.code; });
           var rules = inPil.slice(0, 14).map(function (a) {
             var prefix = a.AtomType === 'ANTIPATTERN' ? '[CẤM KỴ] ' : (a.AtomType === 'TOOL' ? '[CÔNG CỤ] ' : (a.AtomType === 'PROMPT' ? '[PROMPT] ' : ''));
-            var line = prefix + String(a.AtomTitle || '').trim() + ' — ' + String(a.AtomTakeaway || '').replace(/\r?\n/g, ' ').trim().substring(0, 220);
+            var tClean = String(a.AtomTitle || '').trim();
+            var bClean = String(a.AtomTakeaway || '').replace(/\r?\n/g, ' ').trim();
+            if (tClean && bClean.toLowerCase().indexOf(tClean.toLowerCase().substring(0, 35)) === 0) {
+              bClean = bClean.substring(tClean.length).replace(/^[\s•:\-–—.]+/, '').trim();
+            }
+            var line = prefix + tClean + (bClean ? (' — ' + bClean.substring(0, 210)) : '');
             return {
               text: line,
               type: a.AtomType || 'RULE',
@@ -657,57 +700,119 @@
         if (bAi) { bAi.disabled = true; bAi.textContent = 'AI đang tổng hợp Quy Trình 7 Chặng...'; }
         if (stEl) stEl.textContent = 'AI đang đối chiếu ' + state.allAtoms.length + ' Hạt Tri Thức từ Super Brain để tổng hợp Quy Trình ' + verLbl + ' (khóa 100% nguồn)...';
 
-        var topAtoms = state.allAtoms.slice(0, 75);
+        // Uu tien loc ra Top 65 Hat Tri Thuc sat nhat voi Quy trinh Vibe Code / Kien truc / Refactor / Prompt / Debug / Deploy (loai bot bai lac de FB!)
+        var vibeRe = /vibe\s*cod|spec|prd|kiến trúc|architecture|folder|thư mục|module|refactor|tách app|prompt|claude\.md|agents\.md|cursorrules|skill|agent|mcp|database|schema|ux|ui|responsive|mobile|test|debug|bug|security|bảo mật|deploy|vercel|scale|ram|cache|backup|rollback|quy trình|phase|step|bước/i;
+        var offTopicRe = /mailchimp|chuyển tiền|lừa đảo|card rtx|nvidia|điện thoại cũ|máy tính linux|tải video lậu|học cloud native|mô hình 3d/i;
+
+        var rankedAtoms = state.allAtoms.slice().sort(function (a, b) {
+          var scoreAtom = function (x) {
+            var hay = String(x.AtomTitle || '') + ' ' + String(x.AtomTakeaway || '') + ' ' + String(x.Tags || '');
+            var sc = 0;
+            if (x.BattleTested) sc += 40;
+            if (x.SourceType === 'EXPERT_LESSON') sc += 35;
+            if (x.DistilledBy === 'GEMINI_AI' || x.DistilledBy === 'EXPERT_SURGERY') sc += 25;
+            if (vibeRe.test(hay)) sc += 30;
+            if (offTopicRe.test(hay)) sc -= 45;
+            return sc;
+          };
+          return scoreAtom(b) - scoreAtom(a);
+        });
+
+        var topAtoms = rankedAtoms.slice(0, 65);
         var atomsDigest = topAtoms.map(function (a) {
-          return '[' + a.SourceCode + '] (' + a.PillarCode + ' | ' + a.AtomType + (a.BattleTested ? ' | ★BATTLE_TESTED' : '') + ') ' + a.AtomTitle + ': ' + String(a.AtomTakeaway || '').replace(/\r?\n/g, ' ').substring(0, 200);
+          var t = String(a.AtomTitle || '').trim();
+          var b = String(a.AtomTakeaway || '').replace(/\r?\n/g, ' ').trim();
+          if (t && b.toLowerCase().indexOf(t.toLowerCase().substring(0, 30)) === 0) {
+            b = b.substring(t.length).replace(/^[\s•:\-–—.]+/, '').trim();
+          }
+          return '[' + a.SourceCode + '] (' + a.PillarCode + ' | ' + a.AtomType + (a.BattleTested ? ' | ★TESTED' : '') + ') ' + t.substring(0, 95) + ' => ' + b.substring(0, 190);
         }).join('\n');
 
-        var prevDigest = prevSop
-          ? ('\nQUY TRÌNH BẢN CŨ (' + prevSop.version + ') ĐỂ ĐỐI CHIẾU & CẬP NHẬT:\n' +
+        var prevDigest = prevSop && prevSop.mode === 'GEMINI_AI'
+          ? ('\nQUY TRÌNH AI BẢN CŨ (' + prevSop.version + ') ĐỂ ĐỐI CHIẾU & CẬP NHẬT:\n' +
               (prevSop.stages || []).map(function (s) {
-                return s.pillarCode + ': ' + (s.rules || []).slice(0, 5).map(function (r) { return r.text + ' [' + (r.citations || []).join(',') + ']'; }).join(' ; ');
+                return s.pillarCode + ': ' + (s.rules || []).slice(0, 4).map(function (r) { return r.text + ' [' + (r.citations || []).join(',') + ']'; }).join(' ; ');
               }).join('\n'))
           : '';
 
         var prompt = [
-          'Bạn là Kiến trúc sư Trưởng tổng hợp QUY TRÌNH VIBE CODE A–Z từ chính kho tri thức Super Brain của người dùng.',
-          'LUẬT THÉP KHÔNG ĐƯỢC VI PHẠM:',
-          '1. CHỈ sử dụng kiến thức từ DANH SÁCH HẠT TRI THỨC bên dưới. TUYỆT ĐỐI KHÔNG tự bịa lý thuyết bên ngoài.',
-          '2. MỌI quy tắc BẮT BUỘC phải ghi đúng ít nhất 1 mã nguồn thật trong trường "citations" (VD: ["FB-1234", "VD-5678"]).',
-          '3. Giữ nguyên văn các quy tắc cũ vẫn đúng; bổ sung/sửa rõ ràng các điểm mới từ hạt tri thức mới. Ưu tiên cao nhất các hạt ★BATTLE_TESTED.',
-          '4. Chia đúng 7 chặng (P1_IDEA, P2_ARCH_DB, P3_UX_UI, P4_MODULES, P5_PROMPT, P6_QA_SEC, P7_DEPLOY). Chặng nào chưa có hạt tri thức thì để rules = [].',
-          'CHỈ TRẢ VỀ JSON HỢP LỆ DẠNG: {"stages":[{"pillarCode":"P1_IDEA","rules":[{"text":"Quy tắc thực chiến ngắn gọn 1-2 câu tiếng Việt thuần sạch","type":"RULE|TOOL|ANTIPATTERN|PROMPT","citations":["FB-0001"]}]}]}',
+          'Bạn là Principal Software Architect tổng hợp QUY TRÌNH VIBE CODE CHUẨN CHỈNH TỪNG PHASE / TỪNG BƯỚC (A–Z) từ kho dữ liệu Super Brain bên dưới.',
+          '',
+          '=== LUẬT THÉP BẮT BUỘC ===',
+          '1. TUYỆT ĐỐI KHÔNG CHÉP LẠI TIÊU ĐỀ BÀI FACEBOOK GIẬT TÍT! Hãy chắt lọc tinh hoa từ nhiều nguồn và VIẾT LẠI thành các BƯỚC HÀNH ĐỘNG CỤ THỂ (dạng "Bước X.Y — [Hành động]: [Làm gì cụ thể để không phá app & scale-up tốt]").',
+          '2. TỰ ĐỘNG LOẠI BỎ HOÀN TOÀN các bài viết lạc đề không phải quy trình lập trình/vibe code (như tra cứu lừa đảo, card RTX, Mailchimp, biến điện thoại cũ thành Linux...).',
+          '3. MỌI bước quy trình BẮT BUỘC phải dựa trên kiến thức từ danh sách hạt bên dưới và gắn ĐÚNG 1–3 mã nguồn thật trong trường "citations" (VD: ["FB-1234", "EX-5678"]). Có thể gộp nhiều bài chung ý vào 1 bước chuẩn kèm nhiều mã nguồn.',
+          '4. Chia đúng 7 chặng theo dòng chảy thực chiến (mỗi chặng viết 3 đến 5 bước tinh gọn, sắc bén, tổng toàn bộ khoảng 24–32 bước — KHÔNG dàn trải dài dòng gây cắt JSON):',
+          '   - P1_IDEA: Trước khi code (Chốt Spec, PRD, phạm vi & Tách Spec khi cải tạo App cũ không đập đi xây lại)',
+          '   - P2_ARCH_DB: Kiến trúc, Database, Schema & Khóa bảo toàn dữ liệu khi nâng cấp',
+          '   - P3_UX_UI: Giao diện Non-Tech, chống AI slop, Responsive PC & Mobile',
+          '   - P4_MODULES: Tổ chức thư mục chuẩn (AGENTS.md/CLAUDE.md ở root, tách folder/module theo trách nhiệm)',
+          '   - P5_PROMPT: Điều phối AI Agent, viết Prompt theo Phase, tiết kiệm context/quota',
+          '   - P6_QA_SEC: Kiểm thử, Debug, Bảo mật API Key, Anti-Patterns cấm vi phạm',
+          '   - P7_DEPLOY: Deploy, Backup/Rollback an toàn, tối ưu RAM & Scale-Up',
+          '',
+          'CHỈ TRẢ VỀ ĐÚNG 1 ĐỐI TƯỢNG JSON HỢP LỆ (KHÔNG markdown ```json, KHÔNG giải thích ngoài JSON):',
+          '{"stages":[{"pillarCode":"P1_IDEA","rules":[{"text":"Bước 1.1 — Chốt Spec trước khi code: Viết rõ mục tiêu, luồng màn hình và danh sách file cần tạo trước khi giao AI viết dòng code đầu tiên.","type":"RULE","citations":["FB-0001"]}]}]}',
           prevDigest,
-          '\nDANH SÁCH HẠT TRI THỨC SUPER BRAIN (' + topAtoms.length + ' hạt):\n' + atomsDigest
+          '\nDANH SÁCH ' + topAtoms.length + ' HẠT TRI THỨC SUPER BRAIN ĐÃ LỌC SƠ BỘ:\n' + atomsDigest
         ].join('\n');
 
-        MOD_03_AI_ADAPTER.callAI({ tier: 'SMART', jsonMode: true, maxTokens: 3200, prompt: prompt }).then(function (r) {
+        function recoverStagesFromRawText(rawTxt) {
+          var p = MOD_03_AI_ADAPTER.parseAiJsonSafe(rawTxt);
+          if (p && Array.isArray(p.stages) && p.stages.length > 0) return p.stages;
+          if (Array.isArray(p) && p.length > 0 && p[0].pillarCode) return p;
+          // Cuu JSON neu chang may bi cat cut o chang cuoi cung
+          var s = String(rawTxt || '');
+          var outStages = [];
+          var reSt = /\{\s*"pillarCode"\s*:\s*"(P[1-7]_[A-Z_]+)"[\s\S]*?"rules"\s*:\s*\[([\s\S]*?)\]\s*\}/g;
+          var m;
+          while ((m = reSt.exec(s)) !== null) {
+            try {
+              var obj = JSON.parse(m[0]);
+              if (obj && obj.pillarCode && Array.isArray(obj.rules)) outStages.push(obj);
+            } catch (eRec) {}
+          }
+          return outStages;
+        }
+
+        MOD_03_AI_ADAPTER.callAI({ tier: 'SMART', jsonMode: true, maxTokens: 8192, timeoutMs: 95000, prompt: prompt }).then(function (r) {
           state.isBuildingSop = false;
           if (bAi) { bAi.disabled = false; bAi.textContent = '⚡ Tổng Hợp Quy Trình AI (7 Chặng + Chữ Đỏ Diff)'; }
-          var parsed = MOD_03_AI_ADAPTER.parseAiJsonSafe(r.text);
-          var rawStages = (parsed && Array.isArray(parsed.stages)) ? parsed.stages : [];
+          var rawStages = recoverStagesFromRawText(r.text);
           if (rawStages.length === 0) {
-            MOD_01_CORE_UTILS.AppToast.show('AI trả định dạng lạ -> tự chuyển sang Tổng Hợp 0đ bảo toàn 100% nguồn!', 'warn');
-            return finalizeAndSaveSop(buildOfflineSopStagesFromAtoms(state.allAtoms), 'FALLBACK_0D');
+            if (stEl) stEl.textContent = '⚠ AI trả về phản hồi chưa đủ JSON (' + String(r.text || '').length + ' ký tự, model ' + (r.model || '?') + '). Hãy bấm thử lại 1 lần nữa (hoặc kiểm tra Hộp Đen LOG)!';
+            MOD_01_CORE_UTILS.FlightRecorder.record('WARN', 'SOP_AI_PARSE_FAIL', String(r.text || '').substring(0, 320));
+            MOD_01_CORE_UTILS.AppToast.show('AI trả JSON bị ngắt giữa chừng — chưa ghi đè bản 0đ! Hãy bấm "Tổng Hợp Quy Trình AI" lại 1 lần nữa.', 'warn');
+            return;
           }
-          // Map chuan du 7 chang & loc bo citation gia khong co trong Super Brain!
+
           var validCodes = {};
           state.allAtoms.forEach(function (a) { if (a.SourceCode) validCodes[String(a.SourceCode).toUpperCase()] = true; });
           var byPil = {};
           rawStages.forEach(function (st) { if (st && st.pillarCode) byPil[st.pillarCode] = st.rules || []; });
 
+          var totalValidRules = 0;
           var clean7 = PILLARS.map(function (p) {
             var arr = Array.isArray(byPil[p.code]) ? byPil[p.code] : [];
             var cleanRules = arr.map(function (rl) {
-              var cites = (Array.isArray(rl.citations) ? rl.citations : []).map(function (c) { return String(c || '').replace(/[\[\]]/g, '').trim().toUpperCase(); }).filter(function (c) { return Boolean(validCodes[c]); });
+              var rawCites = Array.isArray(rl.citations) ? rl.citations : (rl.citations ? [rl.citations] : []);
+              var cites = rawCites.map(function (c) { return String(c || '').replace(/[\[\]]/g, '').trim().toUpperCase(); }).filter(function (c) { return Boolean(validCodes[c]); });
               return {
                 text: String(rl.text || '').trim(),
                 type: ATOM_TYPE_META[rl.type] ? rl.type : 'RULE',
                 citations: cites
               };
             }).filter(function (rl) { return rl.text.length >= 10 && rl.citations.length > 0; });
+            totalValidRules += cleanRules.length;
             return { pillarCode: p.code, pillarLabel: p.label, rules: cleanRules };
           });
+
+          if (totalValidRules === 0) {
+            if (stEl) stEl.textContent = '⚠ AI sinh quy trình nhưng thiếu mã nguồn hợp lệ — hãy bấm "Tổng Hợp Quy Trình AI" lại 1 lần nữa.';
+            MOD_01_CORE_UTILS.AppToast.show('AI thiếu mã trích dẫn [FB-xxxx] — hãy bấm chạy lại 1 lần nữa!', 'warn');
+            return;
+          }
+          if (stEl) stEl.textContent = '✓ AI (' + (r.model || 'Gemini') + ') đã chưng cất xong ' + totalValidRules + ' bước quy trình chuẩn 7 chặng (đã lọc bài lạc đề & khóa 100% nguồn)!';
           return finalizeAndSaveSop(clean7, 'GEMINI_AI');
         }).catch(function (err) {
           state.isBuildingSop = false;
@@ -1212,7 +1317,7 @@
       /* Bien moi ma [FB-xxxx] / [VD-xxxx] / [GH-xxxx] trong cau tra loi AI thanh nut bam mo nguon goc 1-Click! */
       function renderCitedAnswerHtml(rawText) {
         var safe = MOD_01_CORE_UTILS.escapeHtmlSafe(String(rawText || ''));
-        return safe.replace(/\[((?:FB|RD|VD|GH|AP|BK|VS)-[A-Z0-9]{3,8})\]/gi, function (full, code) {
+        return safe.replace(/\[((?:FB|RD|VD|GH|AP|BK|VS|EX)-[A-Z0-9]{3,8})\]/gi, function (full, code) {
           var up = String(code || '').toUpperCase();
           return '<button type="button" class="t9-cite-chip" data-t9-rag-cite="' + up + '" title="Bấm mở chính xác nguồn gốc [' + up + ']">[' + up + '] ↗</button>';
         });
@@ -1606,20 +1711,634 @@
         });
       }
 
+
+
+      /* === V4.7.0: FULL VIBE CODE A-Z PLAYBOOK STUDIO (TRUOC · TRONG · SAU · CAI TAO APP CU TU PHAT + 4 SUPER PROMPTS) === */
+      var FULL_PLAYBOOK_META_KEY = 'tab9_full_vibecode_playbook_v1';
+
+      function getDefaultStarterFullPlaybook() {
+        return {
+          mode: 'STARTER_PRO',
+          updatedAt: MOD_01_CORE_UTILS.nowIso(),
+          sourceSummary: 'Bản Khung Chuẩn Thực Chiến 4 Giai Đoạn (Bấm "⚡ AI Viết Lại Từ Kho Bài FB / Super Brain" để AI tổng hợp trực tiếp từ 160+ bài FB của bạn kèm trích dẫn [FB-xxxx]!)',
+          sections: [
+            {
+              key: 'BEFORE',
+              cssCls: '',
+              badge: 'GIAI ĐOẠN 1 — TRƯỚC KHI VIBE CODE (PRE-BUILD)',
+              title: '1. Chuẩn Bị Nền Móng, Chốt Spec & Hiến Pháp Dự Án (Quyết định 80% độ bền)',
+              steps: [
+                'Bước 1.1 — Chốt bài toán & phạm vi bằng tiếng Việt (3 dòng): App giải quyết nỗi đau gì, ai dùng, và CHỈ giữ 3 tính năng lõi cho bản V1 (cấm ôm đồm 20 tính năng ngay lượt đầu).',
+                'Bước 1.2 — Tạo thư mục gốc sạch sẽ, chỉ đặt đúng 2 file luật ở root (AGENTS.md / CLAUDE.md hoặc GEMINI.md): Cấm tạo file rác ở thư mục gốc; mọi tài liệu spec/log đẩy vào /docs, code tách theo trách nhiệm (frontend / backend / scripts).',
+                'Bước 1.3 — Khóa cứng Schema Dữ Liệu trước khi vẽ giao diện: Chốt tên bảng (IndexedDB / Google Sheets / Neon), khóa chính UUID và quy tắc "chỉ thêm cột mới ở cuối, cấm xóa/đổi vị trí cột cũ".',
+                'Bước 1.4 — Chẻ dự án thành 3–4 Phase độc lập: Mỗi Phase chỉ đụng 2–4 file và có tiêu chí kiểm định PASS rõ ràng trước khi đi tiếp.'
+              ],
+              pitfalls: 'CẤM nhảy thẳng vào chat bảo AI "Code cho tôi app X" khi chưa có Spec & Cấu trúc file. Sau 5 lượt sửa AI sẽ mất trí nhớ ngữ cảnh, tạo biến chồng chéo và phá tính năng cũ.',
+              superPromptTitle: 'SUPER PROMPT #1 — NẠP TRƯỚC KHI VIBE CODE (CHỐT SPEC, FOLDER & HIẾN PHÁP)',
+              superPrompt: [
+                'Hãy đóng vai Principal Software Architect thiết kế ứng dụng siêu nhẹ, bền vững cho Vibe Coder không chuyên lập trình.',
+                '=== 1. BÀI TOÁN & MỤC TIÊU ===',
+                '- Tên dự án: [ĐIỀN TÊN APP]',
+                '- Nỗi đau cần giải quyết & đối tượng dùng: [ĐIỀN 2–3 DÒNG]',
+                '- Hạ tầng bắt buộc: [VD: HTML/CSS/Vanilla JS Modular deploy Vercel + GAS + Google Sheets + IndexedDB + Gemini API miễn phí — máy RAM nhẹ]',
+                '',
+                '=== 2. LUẬT SẮT BẮT BUỘC ===',
+                '- KHÔNG viết 1 dòng code nào ở lượt này. Hãy làm ĐÚNG 4 việc để tôi duyệt trước:',
+                '  1) Đề xuất cây thư mục chuẩn tách rõ trách nhiệm (mỗi file JS <= 150KB, 0 file rác ở thư mục gốc).',
+                '  2) Thiết kế Database Schema hoàn chỉnh (khóa chính UUID, 0 phá cột cũ khi nâng cấp, giới hạn 45k ký tự/ô Sheets nếu dùng GAS).',
+                '  3) Chẻ kế hoạch thành 3–4 Phase nhỏ độc lập, mỗi Phase nêu rõ: File tạo/sửa + Expected Outcome + Smoke Test bắt buộc PASS.',
+                '  4) Xuất sẵn nội dung file luật GEMINI.md / CLAUDE.md (<= 40 dòng) để khóa rào chắn (0 hardcode API Key, 0 alert/confirm, Mobile 0 tràn ngang).',
+                'Sau khi tôi phản hồi "OK BẮT ĐẦU PHASE 1" mới được viết code!'
+              ].join('\n'),
+              citations: []
+            },
+            {
+              key: 'DURING',
+              cssCls: 'sec-during',
+              badge: 'GIAI ĐOẠN 2 — TRONG KHI VIBE CODE (DURING BUILD)',
+              title: '2. Điều Phối AI Từng Phase Nhỏ, Vá Code Đúng Tọa Độ & Tiết Kiệm Quota',
+              steps: [
+                'Bước 2.1 — Chỉ đưa AI đọc đúng 2–4 file liên quan tới Phase hiện tại: Tuyệt đối không ném cả 20 file vào khung chat gây loãng trí nhớ và đốt sạch quota.',
+                'Bước 2.2 — Ra lệnh sửa theo Diff tối thiểu (Surgical Patch): Ép AI chỉ sửa đúng hàm cần nâng cấp, cấm viết tắt "// ... giữ nguyên phần còn lại" khi xuất file mới, cấm đổi tên biến dùng chung giữa các tab.',
+                'Bước 2.3 — Tách ranh giới Module rõ ràng: Tính năng mới lớn nên tách thành 1 file JS mới độc lập (gắn thêm 1 thẻ <script>) thay vì nhồi thêm vào file cũ đã nặng > 200KB.',
+                'Bước 2.4 — Áp dụng Luật 3 Lượt (3-Strike Rule): Nếu sửa 1 lỗi tới lần thứ 3 vẫn chưa hết → DỪNG NGAY, quay lại mốc Backup sạch, yêu cầu AI chẩn đoán nguyên nhân gốc từ F12 Console thay vì sửa mù.'
+              ],
+              pitfalls: 'CẤM vừa sửa bug vừa tiện tay bảo AI thêm 3 tính năng mới trong cùng 1 lượt prompt. Khi vỡ sẽ không biết lỗi sinh ra từ dòng nào.',
+              superPromptTitle: 'SUPER PROMPT #2 — NẠP TRONG LÚC VIBE CODE (THI CÔNG PHASE / VÁ LỖI CHỐNG VỠ APP)',
+              superPrompt: [
+                'Thực thi DUY NHẤT [PHASE X / TÍNH NĂNG Y] dựa trên Spec đã chốt. TUÂN THỦ NGHIÊM NGẶT:',
+                '1. CHỈ sửa đúng các file được giao: [LIỆT KÊ 2–3 FILE]. Tuyệt đối KHÔNG đụng hay làm thay đổi hành vi của các Tab/Module khác.',
+                '2. Giữ nguyên 100% tên cột Database/Sheets hiện hành (nếu cần lưu thêm trường mới, chỉ thêm vào cuối bảng và có giá trị mặc định an toàn cho dữ liệu cũ).',
+                '3. Tự kiểm định trước khi trả lời: (a) 0 lỗi cú pháp JS/ngoặc mở-đóng; (b) 100% getElementById khớp chính xác ID trong HTML; (c) 0 gọi hàm chưa export giữa các Module; (d) 0 hardcode API Key/Secret.',
+                '4. Trả về trọn bộ file sạch hoặc hướng dẫn vá đúng tọa độ + 3 bước kiểm chứng thực tế (Expected Outcome) để tôi test ngay trên Localhost.'
+              ].join('\n'),
+              citations: []
+            },
+            {
+              key: 'AFTER',
+              cssCls: 'sec-after',
+              badge: 'GIAI ĐOẠN 3 — SAU KHI VIBE CODE (POST-BUILD, QA & DEPLOY)',
+              title: '3. Kiểm Định Đa Tầng, Chốt Backup Vô Hạn & Deploy Không Sợ Sập',
+              steps: [
+                'Bước 3.1 — Test Local cách ly trước khi đẩy Git/Vercel: Chạy localhost để kiểm thử bằng dữ liệu thật (Import JSON từ bản live, để trống GAS URL để khóa ghi đè lên Sheet thật).',
+                'Bước 3.2 — Chạy Smoke Test + F12 Console + Kiểm tra Mobile (<768px): Đảm bảo 0 lỗi đỏ Console, thử tình huống rỗng dữ liệu, mạng chậm, và bấm Ctrl+Shift+R kiểm tra lưu bền vững qua F5.',
+                'Bước 3.3 — Khóa An Toàn 3 Lớp trước khi Deploy Live: (1) Bấm Backup nguyên file Google Sheet lên Drive; (2) Deploy GAS luôn chọn New Version (giữ bản cũ); (3) Đóng mốc Git commit/ZIP sạch để Vercel có Instant Rollback trong 10 giây.',
+                'Bước 3.4 — Ghi nhận Bài Học & Cập nhật Hiến pháp: Đúc kết lỗi vừa gặp vào mục Anti-Patterns trong CLAUDE.md / GEMINI.md để AI không bao giờ lặp lại ở Phase sau.'
+              ],
+              pitfalls: 'CẤM đẩy thẳng code chưa chạy thử lên bản live khi chưa có bản Backup Google Sheet & Git Commit ổn định trước đó.',
+              superPromptTitle: 'SUPER PROMPT #3 — NẠP SAU KHI VIBE CODE (KIỂM TOÁN QA, BẢO MẬT & TỐI ƯU RAM)',
+              superPrompt: [
+                'Hãy đóng vai Senior QA & Security Auditor kiểm định toàn diện bản code tôi vừa hoàn thành trước khi Deploy Live:',
+                '1. Quét rò rỉ bảo mật: Có chuỗi API Key, Token, mật khẩu hoặc lỗ hổng XSS (innerHTML không escape) nào không?',
+                '2. Quét lỗi ẩn khi chạy thực tế: Có nút bấm nào thiếu sự kiện, biến nào có thể bị undefined khi dữ liệu rỗng, hoặc vòng lặp/ảnh nào gây lag RAM trên laptop cũ không?',
+                '3. Kiểm tra Responsive Mobile (<768px): Có bảng/thẻ nào gây tràn ngang mất cạnh không?',
+                '4. Viết thêm 2–3 bài kiểm thử tự động (Smoke Tests) cho tính năng mới vừa làm và đề xuất danh sách kiểm tra 5 phút trước khi bấm Deploy.'
+              ].join('\n'),
+              citations: []
+            },
+            {
+              key: 'REFACTOR',
+              cssCls: 'sec-refactor',
+              badge: 'GIAI ĐOẠN 4 — CẢI TẠO APP VIBE CŨ TỰ PHÁT (KHÔNG ĐẬP ĐI XÂY LẠI)',
+              title: '4. Quy Trình 5 Bước Phẫu Thuật App Cũ Rối Code Thành Chuẩn Scale-Up (0 Break Code)',
+              steps: [
+                'Bước 4.1 — Đóng băng 100% bản cũ (Zero-Fear Lock): Copy toàn bộ thư mục code cũ thành bản _BACKUP_GOC + nhân bản file Google Sheet dữ liệu thật. Tuyệt đối không sửa trực tiếp trên bản duy nhất.',
+                'Bước 4.2 — Tách Spec & Kiểm kê toàn bộ tính năng cũ (KHÔNG viết code): Bắt AI đọc app cũ và xuất ra Bản Đặc Tả (Spec) liệt kê 100% nút bấm, luồng chạy và tên các cột dữ liệu đang có để làm thước đo chống rụng tính năng.',
+                'Bước 4.3 — Khóa cứng Lớp Dữ Liệu (Data Compatibility Contract): Giữ nguyên 100% tên bảng, khóa chính và cấu trúc JSON dữ liệu cũ. Mọi code mới phải đọc trơn tru dữ liệu cũ mà không bắt người dùng nhập lại.',
+                'Bước 4.4 — Phẫu thuật bóc tách từng mảnh (Strangler Pattern): Nhịp 1 chỉ tách CSS ra styles.css và hàm dùng chung ra JS_Core.js → Test chạy y hệt bản cũ. Nhịp 2 bóc lần lượt từng Tab lớn ra 1 file JS_TabX.js độc lập → xong mảnh nào test ngon mảnh đó rồi mới cắt mảnh kế tiếp.',
+                'Bước 4.5 — Lắp khung chuẩn Scale-Up: Sau khi cấu trúc đã tách sạch thành các file < 150KB, mới gắn thêm Smoke Tests, tạo GEMINI.md/CLAUDE.md, dọn gọn UI và bắt đầu thêm tính năng mới.'
+              ],
+              pitfalls: 'SAI LẦM CHÍ MẠNG NHẤT: Ném file code rối 3.000 dòng cho AI và bảo "Viết lại toàn bộ app này cho sạch đẹp hơn". AI chắc chắn sẽ âm thầm xóa mất 30% tính năng ngầm, đổi tên cột làm mất sạch data cũ và sinh ra hàng loạt lỗi mới.',
+              superPromptTitle: 'SUPER PROMPT #4 — MỔ XẺ & CẢI TẠO APP VIBE CŨ TỰ PHÁT (AN TOÀN 0 BREAK CODE)',
+              superPrompt: [
+                'Tôi có một App đã làm tự phát từ lúc mới tập Vibe Code (code rối, dồn chung, khó nâng cấp) nhưng đang chạy có dữ liệu thật. Tôi muốn TÁI CẤU TRÚC (REFACTOR) để chuẩn chỉnh và scale-up về sau NHƯNG TUYỆT ĐỐI KHÔNG ĐẬP ĐI XÂY LẠI VÀ KHÔNG LÀM HỎNG TÍNH NĂNG CŨ.',
+                '',
+                'Hãy thực hiện theo đúng Quy Trình Phẫu Thuật An Toàn:',
+                '=== LƯỢT 1 (CHỈ KIỂM KÊ — CẤM VIẾT CODE NGAY) ===',
+                '1. Kiểm kê 100% chức năng, nút bấm và luồng xử lý hiện có của app cũ (lập bảng danh sách đối chiếu để cam kết không làm mất tính năng nào).',
+                '2. Chốt Bản Hợp Đồng Dữ Liệu (Data Contract): Liệt kê toàn bộ tên bảng IndexedDB/Sheets/LocalStorage và tên trường đang dùng — cam kết giữ tương thích ngược 100%.',
+                '3. Chỉ rõ 5 điểm nghẽn kiến trúc / nợ kỹ thuật nguy hiểm nhất trong code cũ.',
+                '4. Lập Lộ Trình Bóc Tách Từng Bước (Strangler Plan 3–4 nhịp: Nhịp 1 tách CSS + Core Utils; Nhịp 2 tách Module A; Nhịp 3 tách Module B...) sao cho sau MỖI nhịp app vẫn chạy 100% bình thường như cũ.',
+                'Chờ tôi gõ xác nhận "OK, THỰC HIỆN NHỊP 1" rồi mới xuất code bóc tách Nhịp 1!'
+              ].join('\n'),
+              citations: []
+            }
+          ]
+        };
+      }
+
+      function loadFullPlaybookFromDb() {
+        return MOD_02_STORAGE_ADAPTER.getByKey('app_meta', FULL_PLAYBOOK_META_KEY).then(function (rec) {
+          if (rec && rec.playbook && Array.isArray(rec.playbook.sections) && rec.playbook.sections.length === 4) {
+            state.fullPlaybookData = rec.playbook;
+          } else {
+            state.fullPlaybookData = getDefaultStarterFullPlaybook();
+          }
+          return state.fullPlaybookData;
+        }).catch(function () {
+          state.fullPlaybookData = getDefaultStarterFullPlaybook();
+          return state.fullPlaybookData;
+        });
+      }
+
+      function saveFullPlaybookToDb(pbObj) {
+        state.fullPlaybookData = pbObj;
+        return MOD_02_STORAGE_ADAPTER.put('app_meta', {
+          MetaKey: FULL_PLAYBOOK_META_KEY,
+          playbook: pbObj,
+          UpdatedAt: MOD_01_CORE_UTILS.nowIso()
+        });
+      }
+
+      function buildFullPlaybookMarkdown(pb) {
+        var data = pb || state.fullPlaybookData || getDefaultStarterFullPlaybook();
+        var lines = [
+          '# 📘 BỘ QUY TRÌNH VIBE CODE FULL A–Z (TRƯỚC · TRONG · SAU · CẢI TẠO APP TỰ PHÁT)',
+          '- Phiên bản: ' + (data.mode || 'PRO') + ' | Cập nhật: ' + String(data.updatedAt || MOD_01_CORE_UTILS.nowIso()).slice(0, 16),
+          '- Nguồn tổng hợp: ' + (data.sourceSummary || ''),
+          ''
+        ];
+        (data.sections || []).forEach(function (sec) {
+          lines.push('================================================================');
+          lines.push('## ' + sec.title);
+          lines.push('**Giai đoạn:** ' + sec.badge);
+          lines.push('');
+          (sec.steps || []).forEach(function (st) { lines.push('- ' + st); });
+          if (sec.pitfalls) {
+            lines.push('', '> **⚠️ BẪY CHẾT NGƯỜI CẦN TRÁNH:** ' + sec.pitfalls);
+          }
+          if (sec.citations && sec.citations.length > 0) {
+            lines.push('', '**Nguồn chứng minh từ kho của bạn:** ' + sec.citations.map(function (c) { return '[' + c + ']'; }).join(' '));
+          }
+          lines.push('', '### 📋 ' + (sec.superPromptTitle || 'SUPER PROMPT DÙNG NGAY'));
+          lines.push('```text');
+          lines.push(sec.superPrompt || '');
+          lines.push('```', '');
+        });
+        return lines.join('\n');
+      }
+
+      function switchSopSubView(viewName) {
+        state.sopSubView = (viewName === '7stages') ? '7stages' : 'playbook';
+        var wPb = document.getElementById('tab9FullPlaybookWrap');
+        var w7 = document.getElementById('tab9Sop7StagesWrap');
+        var bPb = document.getElementById('btnTab9SopViewPlaybook');
+        var b7 = document.getElementById('btnTab9SopView7Stages');
+        if (wPb) wPb.style.display = state.sopSubView === 'playbook' ? 'block' : 'none';
+        if (w7) w7.style.display = state.sopSubView === '7stages' ? 'block' : 'none';
+        if (bPb) bPb.className = state.sopSubView === 'playbook' ? 'btn btn-primary' : 'btn';
+        if (b7) b7.className = state.sopSubView === '7stages' ? 'btn btn-primary' : 'btn';
+        if (state.sopSubView === 'playbook') renderFullPlaybookPane();
+        else renderSopPane();
+      }
+
+      function renderFullPlaybookPane() {
+        var box = document.getElementById('tab9FullPlaybookContainer');
+        var stLine = document.getElementById('t9PbStatusLine');
+        var bBan = document.getElementById('t9PbBatchSourceBanner');
+        if (!box) return;
+
+        var pb = state.fullPlaybookData || getDefaultStarterFullPlaybook();
+        if (stLine) stLine.textContent = pb.sourceSummary || '';
+        if (bBan) {
+          if (state.pendingBatchForPlaybook && state.pendingBatchForPlaybook.length > 0) {
+            bBan.style.display = 'block';
+            bBan.innerHTML = '🔥 <strong>Đang nạp sẵn ' + state.pendingBatchForPlaybook.length + ' bài viết thực tế từ Social Radar</strong> (Nhóm: <strong>' + MOD_01_CORE_UTILS.escapeHtmlSafe(state.pendingBatchLabel) + '</strong>) — bấm <strong>⚡ AI Viết Lại Từ Kho Bài FB / Super Brain</strong> để chắt lọc toàn bộ tinh hoa từ lô này!';
+          } else {
+            bBan.style.display = 'none';
+          }
+        }
+
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+        box.innerHTML = (pb.sections || []).map(function (sec, idx) {
+          var stepsHtml = (sec.steps || []).map(function (st) {
+            return '<div class="t9-pb-step-item">' + renderCitedAnswerHtml(st) + '</div>';
+          }).join('');
+          var citesHtml = (sec.citations && sec.citations.length > 0)
+            ? '<div style="margin:6px 0 10px 0;display:flex;gap:5px;flex-wrap:wrap;align-items:center;"><span class="muted" style="font-size:11px;font-weight:700;">Nguồn thực tế đã chắt lọc:</span>' +
+                sec.citations.map(function (c) {
+                  return '<button type="button" class="t9-cite-chip" data-t9-pb-cite="' + esc(c) + '">[' + esc(c) + '] ↗</button>';
+                }).join('') +
+              '</div>'
+            : '';
+
+          return '<div class="t9-pb-section ' + esc(sec.cssCls || '') + '">' +
+            '<div style="margin-bottom:6px;"><span class="badge badge-blue" style="font-size:11px;">' + esc(sec.badge || '') + '</span></div>' +
+            '<h3 style="margin:0 0 10px 0;font-size:15.5px;color:var(--text-main);">' + esc(sec.title || '') + '</h3>' +
+            stepsHtml +
+            (sec.pitfalls ? ('<div class="t9-pb-pitfall-box"><strong>⚠️ BẪY CHẾT NGƯỜI CẦN TRÁNH:</strong> ' + renderCitedAnswerHtml(sec.pitfalls) + '</div>') : '') +
+            citesHtml +
+            '<div class="t9-pb-prompt-head">' +
+              '<strong style="font-size:12.5px;color:#5b21b6;">📋 ' + esc(sec.superPromptTitle || 'SUPER PROMPT DÙNG NGAY') + '</strong>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-primary" data-t9-pb-copy="' + idx + '" style="padding:4px 10px;font-size:11.5px;font-weight:700;">📋 Copy Super Prompt</button>' +
+                '<button type="button" class="btn btn-green" data-t9-pb-gem="' + idx + '" style="padding:4px 10px;font-size:11.5px;">↗ Copy &amp; Mở Gemini Pro</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="code-box" style="max-height:260px;font-size:12px;">' + esc(sec.superPrompt || '') + '</div>' +
+          '</div>';
+        }).join('');
+
+        var cBtns = box.querySelectorAll('[data-t9-pb-cite], [data-t9-rag-cite]');
+        for (var c = 0; c < cBtns.length; c++) {
+          cBtns[c].onclick = function () {
+            var code = this.getAttribute('data-t9-pb-cite') || this.getAttribute('data-t9-rag-cite');
+            openSourceCitationModal(code, null);
+          };
+        }
+        var cpBtns = box.querySelectorAll('[data-t9-pb-copy]');
+        for (var i = 0; i < cpBtns.length; i++) {
+          cpBtns[i].onclick = function () {
+            var sec = (pb.sections || [])[Number(this.getAttribute('data-t9-pb-copy'))];
+            if (sec && sec.superPrompt) MOD_01_CORE_UTILS.copyPlainText(sec.superPrompt, '✓ Đã Copy ' + sec.superPromptTitle + '!');
+          };
+        }
+        var gmBtns = box.querySelectorAll('[data-t9-pb-gem]');
+        for (var j = 0; j < gmBtns.length; j++) {
+          gmBtns[j].onclick = function () {
+            var sec = (pb.sections || [])[Number(this.getAttribute('data-t9-pb-gem'))];
+            if (sec && sec.superPrompt) {
+              MOD_01_CORE_UTILS.copyPlainText(sec.superPrompt, '✓ Đã Copy Super Prompt! Sang Gemini Pro nhấn Ctrl+V -> Enter.');
+              window.open('https://gemini.google.com/app', '_blank', 'noopener');
+            }
+          };
+        }
+      }
+
+      function runAiBuildFullPlaybook() {
+        if (state.isBuildingPlaybook) return;
+        var btn = document.getElementById('btnTab9AiBuildFullPlaybook');
+        var stLine = document.getElementById('t9PbStatusLine');
+
+        var sourceEntries = [];
+        var vibeFocusRe = /vibe\s*cod|spec|prd|kiến trúc|architecture|folder|thư mục|module|refactor|tách app|tách repo|prompt|claude\.md|agents\.md|cursorrules|skill|agent|mcp|debug|test|bug|security|deploy|scale|ram|backup|rollback|quy trình|phase|app cũ|đập đi xây lại/i;
+        var offTopicRe = /mailchimp|chuyển tiền|lừa đảo|card rtx|nvidia|điện thoại cũ|máy tính linux|client discord|học cloud native/i;
+
+        if (state.pendingBatchForPlaybook && state.pendingBatchForPlaybook.length > 0) {
+          state.pendingBatchForPlaybook.forEach(function (it) {
+            var mappedSrc = state.sourceMapByRef[it.refId];
+            var code = mappedSrc ? mappedSrc.sourceCode : ('FB-' + shortHash4(it.refId || it.title));
+            sourceEntries.push({ code: code, title: it.title, text: String(it.text || '').substring(0, 950), score: 100 });
+          });
+        } else {
+          (state.sourceCatalog || []).forEach(function (s) {
+            var hay = String(s.title || '') + ' ' + String(s.rawText || '').substring(0, 1200);
+            var sc = 0;
+            var isDeepVid = (s.sourceKind === 'VIDEO' && String(s.rawText || '').indexOf('PHÂN TÍCH SÂU CHI TIẾT TỪNG 3 PHÚT') !== -1);
+            if (isDeepVid) sc += 90;
+            if (s.sourceKind === 'EXPERT_LESSON') sc += 65;
+            if (vibeFocusRe.test(hay)) sc += 45;
+            if (offTopicRe.test(hay)) sc -= 60;
+            if (sc > 0) {
+              sourceEntries.push({ code: s.sourceCode, title: s.title, text: String(s.rawText || '').substring(0, isDeepVid ? 1600 : 950), score: sc });
+            }
+          });
+          sourceEntries.sort(function (a, b) { return b.score - a.score; });
+        }
+
+        var topSources = sourceEntries.slice(0, 32);
+        if (topSources.length === 0) {
+          return MOD_01_CORE_UTILS.AppToast.show('Chưa tìm thấy bài viết về Vibe Code trong kho! Hãy sang Tab 2 bấm "🔥 Gom Nhóm VIBE CODE" rồi bấm "⚡ Viết Full Quy Trình"!', 'warn');
+        }
+
+        state.isBuildingPlaybook = true;
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ AI đang tổng hợp Full Quy Trình A–Z...'; }
+        if (stLine) stLine.textContent = 'Đang đọc trọn văn ' + topSources.length + ' bài viết Vibe Code đắt giá nhất để biên soạn Bộ Quy Trình 4 Giai Đoạn + 4 Super Prompts thực chiến...';
+
+        var corpusStr = topSources.map(function (s, i) {
+          return '=== NGUỒN #' + (i + 1) + ' [' + s.code + '] ' + s.title + ' ===\n' + s.text;
+        }).join('\n\n');
+
+        var validCodes = {};
+        topSources.forEach(function (s) { validCodes[s.code.toUpperCase()] = true; });
+
+        var prompt = [
+          'Bạn là Principal Software Architect đang biên soạn BỘ QUY TRÌNH VIBE CODE FULL A–Z CẦM TAY CHỈ VIỆC cho Vibe Coder không chuyên lập trình (dùng hạ tầng nhẹ RAM 0đ: HTML/JS Modular + Vercel + GAS + Google Sheets + Gemini Pro / Antigravity / Cursor).',
+          'Hãy đọc sâu toàn bộ ' + topSources.length + ' bài viết thực chiến bên dưới (chỉ rút tinh hoa kỹ thuật, BỎ QUA bài lạc đề, TUYỆT ĐỐI KHÔNG chép tiêu đề giật tít Facebook!) và viết lại trọn bộ 4 GIAI ĐOẠN cực kỳ hữu dụng, chi tiết, làm theo được ngay:',
+          '1. key="BEFORE": TRƯỚC KHI VIBE CODE (Chốt Spec, cấu trúc thư mục sạch, AGENTS.md/CLAUDE.md/GEMINI.md, khóa Schema, chia Phase) + SUPER PROMPT #1 nạp TRƯỚC khi code.',
+          '2. key="DURING": TRONG KHI VIBE CODE (Điều phối AI từng Phase, giữ ngữ cảnh sạch, chống AI sửa phá code cũ, chống AI slop, luật 3 lượt gỡ lỗi) + SUPER PROMPT #2 nạp TRONG lúc code.',
+          '3. key="AFTER": SAU KHI VIBE CODE (Kiểm thử, bảo mật Key, backup vô hạn & rollback, tối ưu RAM/Mobile, deploy & scale-up) + SUPER PROMPT #3 nạp SAU khi code.',
+          '4. key="REFACTOR": CẢI TẠO APP VIBE CŨ TỰ PHÁT (Cách mổ xẻ 1 app cũ đã vibe tự phát rối cấu trúc: tách Spec, khóa dữ liệu cũ, bóc tách từng module không đập đi xây lại, không break code) + SUPER PROMPT #4 để cải tạo app cũ.',
+          '',
+          'QUY TẮC BẮT BUỘC:',
+          '- Mỗi giai đoạn viết 4 đến 6 bước hành động cực cụ thể (dạng "Bước X.Y — [Tên bước]: [Làm gì cụ thể, công cụ/mẹo nào từ các bài nguồn] [FB-xxxx]").',
+          '- Mỗi Super Prompt phải là một câu lệnh THỰC CHIẾN HOÀN CHỈNH (6–12 dòng) có thể copy dán chạy thẳng vào Gemini Pro / Antigravity / Cursor.',
+          '- Ghi rõ các mã nguồn thật ["FB-xxxx", ...] đã tham khảo vào mảng "citations" của từng giai đoạn.',
+          '',
+          'CHỈ TRẢ VỀ ĐÚNG 1 ĐỐI TƯỢNG JSON HỢP LỆ (KHÔNG markdown ```json):',
+          '{"sections":[{"key":"BEFORE","badge":"GIAI ĐOẠN 1 — TRƯỚC KHI VIBE CODE","title":"...","steps":["Bước 1.1 — ... [FB-xxxx]"],"pitfalls":"...","superPromptTitle":"SUPER PROMPT #1 — ...","superPrompt":"...","citations":["FB-xxxx"]},{"key":"DURING",...},{"key":"AFTER",...},{"key":"REFACTOR",...}]}',
+          '',
+          '=== KHO ' + topSources.length + ' BÀI VIẾT VIBE CODE THỰC TẾ ===',
+          corpusStr
+        ].join('\n');
+
+        MOD_03_AI_ADAPTER.callAI({ tier: 'SMART', jsonMode: true, maxTokens: 8192, timeoutMs: 110000, prompt: prompt }).then(function (r) {
+          state.isBuildingPlaybook = false;
+          if (btn) { btn.disabled = false; btn.textContent = '⚡ AI Viết Lại Từ Kho Bài FB / Super Brain'; }
+
+          var parsed = MOD_03_AI_ADAPTER.parseAiJsonSafe(r.text);
+          var secs = (parsed && Array.isArray(parsed.sections)) ? parsed.sections : [];
+          if (secs.length < 3) {
+            MOD_01_CORE_UTILS.FlightRecorder.record('WARN', 'FULL_PLAYBOOK_PARSE', String(r.text || '').substring(0, 320));
+            if (stLine) stLine.textContent = '⚠ AI trả JSON chưa đủ 4 giai đoạn — vẫn giữ bản hiện tại. Hãy bấm chạy lại 1 lần nữa!';
+            MOD_01_CORE_UTILS.AppToast.show('AI trả phản hồi chưa đủ 4 phần — hãy bấm chạy lại 1 lần nữa!', 'warn');
+            return;
+          }
+
+          var starter = getDefaultStarterFullPlaybook();
+          var cssMap = { BEFORE: '', DURING: 'sec-during', AFTER: 'sec-after', REFACTOR: 'sec-refactor' };
+          var byKey = {};
+          secs.forEach(function (s) { if (s && s.key) byKey[String(s.key).toUpperCase()] = s; });
+
+          var finalSections = ['BEFORE', 'DURING', 'AFTER', 'REFACTOR'].map(function (k, i) {
+            var aiSec = byKey[k] || secs[i] || starter.sections[i];
+            var rawC = Array.isArray(aiSec.citations) ? aiSec.citations : [];
+            var cleanC = rawC.map(function (c) { return String(c || '').replace(/[\[\]]/g, '').trim().toUpperCase(); }).filter(function (c) { return Boolean(validCodes[c]); });
+            return {
+              key: k,
+              cssCls: cssMap[k] || '',
+              badge: String(aiSec.badge || starter.sections[i].badge),
+              title: String(aiSec.title || starter.sections[i].title),
+              steps: (Array.isArray(aiSec.steps) && aiSec.steps.length > 0) ? aiSec.steps.map(String) : starter.sections[i].steps,
+              pitfalls: String(aiSec.pitfalls || starter.sections[i].pitfalls),
+              superPromptTitle: String(aiSec.superPromptTitle || starter.sections[i].superPromptTitle),
+              superPrompt: String(aiSec.superPrompt || starter.sections[i].superPrompt),
+              citations: cleanC
+            };
+          });
+
+          var newPb = {
+            mode: 'GEMINI_AI (' + (r.model || 'Gemini') + ')',
+            updatedAt: MOD_01_CORE_UTILS.nowIso(),
+            sourceSummary: '✓ Đã tổng hợp AI sâu từ ' + topSources.length + ' bài viết Vibe Code thực tế' + (state.pendingBatchLabel ? (' (Lô Tag: ' + state.pendingBatchLabel + ')') : '') + ' — có trích dẫn [FB-xxxx] bấm mở bài gốc!',
+            sections: finalSections
+          };
+          state.pendingBatchForPlaybook = null;
+          state.pendingBatchLabel = '';
+
+          return saveFullPlaybookToDb(newPb).then(function () {
+            renderFullPlaybookPane();
+            MOD_01_CORE_UTILS.AppToast.show('🎉 Đã tổng hợp xong Bộ Quy Trình Vibe Code Full A–Z + 4 Super Prompts từ ' + topSources.length + ' bài thực tế!', 'ok');
+          });
+        }).catch(function (err) {
+          state.isBuildingPlaybook = false;
+          if (btn) { btn.disabled = false; btn.textContent = '⚡ AI Viết Lại Từ Kho Bài FB / Super Brain'; }
+          if (stLine) stLine.textContent = 'Lỗi AI tổng hợp Full Quy Trình: ' + err.message;
+          MOD_01_CORE_UTILS.AppToast.show('Lỗi AI: ' + err.message, 'err');
+        });
+      }
+
+      function receiveBatchForFullPlaybook(postsBatch, tagLabel) {
+        state.pendingBatchForPlaybook = Array.isArray(postsBatch) ? postsBatch : [];
+        state.pendingBatchLabel = String(tagLabel || 'Social Radar');
+        VAM_APP.switchTab('tab9');
+        switchBrainMode('sop');
+        switchSopSubView('playbook');
+        MOD_01_CORE_UTILS.AppToast.show('Đã nạp ' + state.pendingBatchForPlaybook.length + ' bài (' + state.pendingBatchLabel + ') sang Tab 9 -> Đang khởi chạy AI viết Full Quy Trình A–Z!', 'ok');
+        setTimeout(function () { runAiBuildFullPlaybook(); }, 250);
+      }
+
+      /* === V4.6.0 PHASE 4: SO TAY BAI HOC CHUYEN GIA (LESSON HUB), CHUNG CAT CAM NANG & BOM ANTIGRAVITY === */
+      function receiveUpgradeSpecForAntigravity(bp, fullTaskSpecMd) {
+        if (!bp) return;
+        VAM_APP.switchTab('tab9');
+        switchBrainMode('prompt');
+        var nmInp = document.getElementById('inpTab9AppName');
+        var glInp = document.getElementById('inpTab9AppGoal');
+        var stSel = document.getElementById('selTab9TargetStack');
+        var outTa = document.getElementById('tab9SuperPromptOutput');
+        var brList = document.getElementById('tab9BridgeAttachedList');
+
+        if (nmInp) nmInp.value = 'Nâng cấp VAM (' + (bp.TargetModule || 'Module') + ') từ ' + bp.RepoKey;
+        if (glInp) glInp.value = (bp.OverallVerdict || 'STEAL') + ' tinh hoa từ ' + bp.RepoKey + ': ' + (bp.VerdictHeadline || '');
+        if (stSel) stSel.value = 'ANTIGRAVITY_AGENTIC';
+
+        var entryStr = '[Gói Thay Máu Tab 3] ' + bp.RepoKey + ' (' + bp.RepoUrl + ') — ' + String(bp.VerdictHeadline || '').substring(0, 120);
+        if (state.bridgeSources.indexOf(entryStr) === -1) state.bridgeSources.unshift(entryStr);
+        if (brList) brList.textContent = 'Đã gắn ' + state.bridgeSources.length + ' nguyên liệu (gồm Gói Thay Máu ' + bp.RepoKey + ') cho Google Antigravity!';
+        if (outTa && fullTaskSpecMd) outTa.value = fullTaskSpecMd;
+
+        var metaEl = document.getElementById('tab9PromptMetaInfo');
+        if (metaEl) metaEl.textContent = 'Đã bơm Gói Thay Máu "' + bp.RepoKey + '" sẵn sàng! Bấm "Tải SETUP_ANTIGRAVITY_KIT.bat" hoặc "Copy 1-Click" để đi code ngay.';
+        MOD_01_CORE_UTILS.AppToast.show('🚀 Đã bơm Gói Thay Máu "' + bp.RepoKey + '" sang Tab 9 Antigravity Kit!', 'ok');
+      }
+
+      function renderLessonsHubPane() {
+        var listBox = document.getElementById('tab9LessonsListContainer');
+        var setT = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = String(v); };
+
+        var allBp = state.allBlueprints || [];
+        var gradCnt = allBp.filter(function (b) { return b.QueueStatus === 'APPLIED_VAM'; }).length;
+        var pendCnt = allBp.filter(function (b) { return b.QueueStatus !== 'APPLIED_VAM' && b.QueueStatus !== 'REFERENCE'; }).length;
+        var drvCnt = allBp.filter(function (b) { return Boolean(b.LessonDriveUrl); }).length;
+
+        setT('tab9TabLessonsCnt', allBp.length);
+        setT('t9lStatTotal', allBp.length);
+        setT('t9lStatGraduated', gradCnt);
+        setT('t9lStatPending', pendCnt);
+        setT('t9lStatOnDrive', drvCnt);
+
+        if (!listBox) return;
+
+        var filtered = allBp.filter(function (b) {
+          if (state.lessonModFilter !== 'ALL') {
+            if (String(b.TargetModule || '').toUpperCase().indexOf(state.lessonModFilter) === -1) return false;
+          }
+          if (state.lessonStatusFilter === 'READY_CODE' && (b.QueueStatus === 'APPLIED_VAM' || b.QueueStatus === 'REFERENCE')) return false;
+          if (state.lessonStatusFilter === 'APPLIED_VAM' && b.QueueStatus !== 'APPLIED_VAM') return false;
+          if (state.lessonStatusFilter === 'SAVED_BRAIN' && !b.LessonSavedToBrain) return false;
+          if (state.lessonSearchQuery) {
+            var hay = (b.RepoKey + ' ' + b.TargetModule + ' ' + b.VerdictHeadline + ' ' + b.LessonCardJson + ' ' + b.StealLogicFlow).toLowerCase();
+            if (hay.indexOf(state.lessonSearchQuery) === -1) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listBox.innerHTML =
+            '<div class="state-box">' +
+              '<h4>Chưa có Bài Học Chuyên Gia nào khớp bộ lọc</h4>' +
+              '<p>Hãy vào <strong>Tab 3 → Ngăn 3 (Bàn Mổ Xẻ 2 Nhịp)</strong> mổ một Top Repo bất kỳ rồi bấm <strong>🧠 Lưu Lesson → SuperBrain &amp; Drive</strong> — toàn bộ bài học sẽ tự tập hợp gọn gàng tại đây để bạn review định kỳ!</p>' +
+              '<button type="button" class="btn btn-primary" id="btnT9lJumpTab3Surgery">🩺 Mở Bàn Mổ Xẻ 2 Nhịp (Tab 3)</button>' +
+            '</div>';
+          var bj = document.getElementById('btnT9lJumpTab3Surgery');
+          if (bj) bj.onclick = function () {
+            VAM_APP.switchTab('tab3');
+            if (typeof MOD_17_REPO_RADAR !== 'undefined' && MOD_17_REPO_RADAR.switchTab3Mode) MOD_17_REPO_RADAR.switchTab3Mode('surgery');
+          };
+          return;
+        }
+
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+        listBox.innerHTML = filtered.map(function (bp) {
+          var ls = {}; try { ls = JSON.parse(bp.LessonCardJson || '{}'); } catch (e) {}
+          var isGrad = bp.QueueStatus === 'APPLIED_VAM';
+          return '<div class="t9-lesson-card ' + (isGrad ? 'is-graduated' : '') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+              '<div>' +
+                (isGrad ? '<span class="badge badge-green">🎓 ĐÃ TỐT NGHIỆP' + (bp.AppliedVamVersion ? (' (' + esc(bp.AppliedVamVersion) + ')') : '') + '</span> ' : '<span class="badge badge-amber">⏳ Chờ Áp Dụng</span> ') +
+                '<span class="badge badge-blue">' + esc(bp.TargetModule || 'VAM') + '</span> ' +
+                '<span class="badge ' + (bp.OverallVerdict === 'REPLACE' ? 'badge-red' : 'badge-green') + '">' + esc(bp.OverallVerdict || 'STEAL') + '</span> ' +
+                '<a href="' + esc(bp.RepoUrl) + '" target="_blank" rel="noopener" style="font-weight:900;font-size:14px;color:var(--primary);text-decoration:none;">' + esc(bp.RepoKey) + ' ↗</a>' +
+                (bp.LessonSavedToBrain ? ' <span class="badge badge-green" style="font-size:10px;">✓ SuperBrain</span>' : '') +
+              '</div>' +
+              '<span class="muted" style="font-size:11px;">' + esc(String(bp.UpdatedAt || '').slice(0, 10)) + '</span>' +
+            '</div>' +
+            '<div class="t3s-lesson-grid" style="margin-bottom:8px;">' +
+              '<div class="t3s-lesson-tile"><strong>1. Bản chất vấn đề</strong><div>' + esc(ls.problemNature || bp.VerdictHeadline || '') + '</div></div>' +
+              '<div class="t3s-lesson-tile"><strong>2. Bí quyết chuyên gia (Nguyên lý)</strong><div>' + esc(ls.corePrinciple || '') + '</div></div>' +
+              '<div class="t3s-lesson-tile"><strong>3. Đồ nghề mang về</strong><div>' + esc(ls.portableAssets || '') + '</div></div>' +
+              '<div class="t3s-lesson-tile" style="border-left-color:#dc2626;"><strong>4. Điểm cảnh giác</strong><div>' + esc(ls.cautionTrap || '') + '</div></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<button type="button" class="btn ' + (isGrad ? '' : 'btn-green') + '" data-t9l-grad="' + esc(bp.BlueprintId) + '" style="padding:4px 9px;font-size:11.5px;font-weight:700;">' + (isGrad ? '↺ Chuyển Về Chờ Áp Dụng' : '🎓 Đánh Dấu Đã Tốt Nghiệp (Thay Máu VAM)') + '</button>' +
+              '<button type="button" class="btn btn-primary" data-t9l-antig="' + esc(bp.BlueprintId) + '" style="background:#7c3aed;border-color:#7c3aed;padding:4px 9px;font-size:11.5px;">🚀 Bơm Antigravity Kit</button>' +
+              '<button type="button" class="btn" data-t9l-open3="' + esc(bp.RepoKey) + '" style="padding:4px 9px;font-size:11.5px;">🩺 Mở Bàn Mổ Tab 3</button>' +
+              (bp.LessonDriveUrl
+                ? '<a class="btn btn-green" href="' + esc(bp.LessonDriveUrl) + '" target="_blank" rel="noopener" style="padding:4px 9px;font-size:11.5px;text-decoration:none;">📄 Mở .md Drive 0I ↗</a>'
+                : '<button type="button" class="btn" data-t9l-syncdrv="' + esc(bp.BlueprintId) + '" style="padding:4px 9px;font-size:11.5px;">☁️ Lưu .md Lên Drive 0I</button>') +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        var gBtns = listBox.querySelectorAll('[data-t9l-grad]');
+        for (var i = 0; i < gBtns.length; i++) {
+          gBtns[i].onclick = function () {
+            var id = this.getAttribute('data-t9l-grad');
+            var bp = state.allBlueprints.find(function (x) { return x.BlueprintId === id; });
+            if (!bp) return;
+            var becomingGrad = bp.QueueStatus !== 'APPLIED_VAM';
+            bp.QueueStatus = becomingGrad ? 'APPLIED_VAM' : 'READY_CODE';
+            if (becomingGrad) bp.AppliedVamVersion = MOD_00_CONFIG.BUILD_ID.replace(/^VAM_/, '');
+            bp.UpdatedAt = MOD_01_CORE_UTILS.nowIso();
+            MOD_02_STORAGE_ADAPTER.put('steal_blueprints', bp).then(function () {
+              MOD_02_STORAGE_ADAPTER.callGasBackend({ action: 'saveStealBlueprint', blueprint: bp }).catch(function () {});
+              MOD_01_CORE_UTILS.AppToast.show(becomingGrad ? ('🎓 Chúc mừng! "' + bp.RepoKey + '" đã tốt nghiệp & ghi nhận vào nhật ký tiến hóa VAM!') : 'Đã chuyển lại sang Chờ Áp Dụng.', 'ok');
+              reload();
+            });
+          };
+        }
+        var aBtns = listBox.querySelectorAll('[data-t9l-antig]');
+        for (var j = 0; j < aBtns.length; j++) {
+          aBtns[j].onclick = function () {
+            var id = this.getAttribute('data-t9l-antig');
+            var bp = state.allBlueprints.find(function (x) { return x.BlueprintId === id; });
+            if (!bp) return;
+            var spec = (typeof MOD_18_SURGERY_LAB !== 'undefined' && MOD_18_SURGERY_LAB.buildUpgradeTaskSpecFile)
+              ? MOD_18_SURGERY_LAB.buildUpgradeTaskSpecFile(bp)
+              : (bp.ImplementationSpec || '');
+            receiveUpgradeSpecForAntigravity(bp, spec);
+          };
+        }
+        var oBtns = listBox.querySelectorAll('[data-t9l-open3]');
+        for (var k = 0; k < oBtns.length; k++) {
+          oBtns[k].onclick = function () {
+            var rk = this.getAttribute('data-t9l-open3');
+            VAM_APP.switchTab('tab3');
+            if (typeof MOD_18_SURGERY_LAB !== 'undefined' && MOD_18_SURGERY_LAB.openRepoForSurgery) {
+              MOD_18_SURGERY_LAB.openRepoForSurgery(rk, '', '');
+            }
+          };
+        }
+        var sBtns = listBox.querySelectorAll('[data-t9l-syncdrv]');
+        for (var m = 0; m < sBtns.length; m++) {
+          sBtns[m].onclick = function () {
+            var id = this.getAttribute('data-t9l-syncdrv');
+            var bp = state.allBlueprints.find(function (x) { return x.BlueprintId === id; });
+            if (bp && typeof MOD_18_SURGERY_LAB !== 'undefined' && MOD_18_SURGERY_LAB.saveLessonToSuperBrainAndDrive) {
+              MOD_18_SURGERY_LAB.saveLessonToSuperBrainAndDrive(bp, this).then(function () { reload(); });
+            }
+          };
+        }
+      }
+
+      function distillMasterLessonReviewDigest() {
+        var modF = state.lessonModFilter || 'ALL';
+        var pool = (state.allBlueprints || []).filter(function (b) {
+          if (modF === 'ALL') return true;
+          return String(b.TargetModule || '').toUpperCase().indexOf(modF) !== -1;
+        });
+        if (pool.length === 0) {
+          return MOD_01_CORE_UTILS.AppToast.show('Chưa có Bài Học Chuyên Gia nào ở phạm vi đang chọn để chưng cất Cẩm Nang Review!', 'warn');
+        }
+
+        var btn = document.getElementById('btnTab9DistillLessonDigest');
+        var stEl = document.getElementById('t9lDigestStatus');
+        var panel = document.getElementById('tab9LessonDigestPanel');
+        var contentEl = document.getElementById('t9lDigestContent');
+        var drvLnk = document.getElementById('lnkT9lDigestDrive');
+
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang chưng cất Cẩm Nang...'; }
+        if (panel) panel.style.display = 'block';
+        if (drvLnk) drvLnk.style.display = 'none';
+        if (contentEl) contentEl.textContent = 'AI đang đọc ' + pool.length + ' bài học chuyên gia (phạm vi: ' + modF + '), khử trùng lặp và chưng cất thành 1 cuốn Cẩm Nang Review cô đọng...';
+
+        var digestInput = pool.slice(0, 25).map(function (bp, idx) {
+          var ls = {}; try { ls = JSON.parse(bp.LessonCardJson || '{}'); } catch (e) {}
+          return 'BÀI HỌC #' + (idx + 1) + ' [' + bp.RepoKey + ' | ' + bp.TargetModule + ' | ' + bp.OverallVerdict + ' | ' + (bp.QueueStatus === 'APPLIED_VAM' ? 'ĐÃ ÁP DỤNG' : 'CHỜ ÁP DỤNG') + ']:\n' +
+            '- Bản chất: ' + (ls.problemNature || '') + '\n' +
+            '- Bí quyết chuyên gia: ' + (ls.corePrinciple || '') + '\n' +
+            '- Đồ nghề: ' + (ls.portableAssets || '') + '\n' +
+            '- Cảnh giác: ' + (ls.cautionTrap || '');
+        }).join('\n\n---\n\n');
+
+        var prompt = [
+          'Bạn là Chủ biên Sách Kỹ Thuật cho Vibe Coder không chuyên lập trình. Hãy đọc toàn bộ ' + pool.length + ' bài học rút ra từ các Top GitHub Repo dưới đây (phạm vi: ' + modF + ') và CHƯNG CẤT thành DUY NHẤT 1 FILE CẨM NANG REVIEW ĐỊNH KỲ (Markdown sạch, tiếng Việt đời thường sắc bén, khử sạch ý trùng lặp):',
+          '',
+          'Cấu trúc bắt buộc gồm đúng 5 phần:',
+          '1. BẢN ĐỒ TƯ DUY TỔNG QUAN (3–5 nguyên lý thiết kế lớn nhất giúp Vibe Code lên trình chuyên gia — gắn tên repo chứng minh).',
+          '2. DANH MỤC ĐỒ NGHỀ & PROMPT ĐÁNG DÙNG NHẤT (nhóm theo chức năng, ghi rõ lấy từ repo nào).',
+          '3. TỔNG HỢP BẪY & ĐIỂM CẤM KỴ (những thứ tuyệt đối không được bắt chước gây nặng máy/sập app).',
+          '4. LỘ TRÌNH REVIEW & THAY MÁU TIẾP THEO (xếp ưu tiên Top 3 việc nên làm trước cho VAM dựa trên các bài còn ở trạng thái CHỜ ÁP DỤNG).',
+          '5. 5 CÂU HỎI TỰ ÔN TẬP NHANH (để cuối tuần mở ra đọc lại 3 phút là nhớ sâu bản chất).',
+          '',
+          '=== DỮ LIỆU ' + pool.length + ' BÀI HỌC CHUYÊN GIA ===',
+          digestInput
+        ].join('\n');
+
+        MOD_03_AI_ADAPTER.callAI({ tier: 'SMART', maxTokens: 2800, prompt: prompt }).then(function (r) {
+          var mdText = String(r.text || '').trim();
+          state.lastLessonDigestText = mdText;
+          state.lastLessonDigestScope = modF;
+          if (contentEl) contentEl.textContent = mdText;
+          var ttl = document.getElementById('t9lDigestTitle');
+          if (ttl) ttl.textContent = '📚 CẨM NANG REVIEW BÀI HỌC CHUYÊN GIA (' + modF + ' — ' + pool.length + ' BÀI)';
+
+          return MOD_02_STORAGE_ADAPTER.callGasBackend({
+            action: 'saveMasterReviewDigestToDrive',
+            scopeTag: modF,
+            content: mdText
+          }).catch(function () { return { ok: false }; });
+        }).then(function (drvRes) {
+          if (btn) { btn.disabled = false; btn.textContent = '📚 Chưng Cất Cẩm Nang Review (AI + Lưu Drive)'; }
+          if (drvRes && drvRes.ok && drvRes.fileUrl) {
+            if (drvLnk) { drvLnk.href = drvRes.fileUrl; drvLnk.style.display = 'inline-flex'; }
+            if (stEl) stEl.textContent = '✓ Đã chưng cất & tự lưu lên Drive: 0I_SUPER_BRAIN/00_MASTER_REVIEW/' + drvRes.fileName;
+            MOD_01_CORE_UTILS.AppToast.show('✓ Đã lưu Cẩm Nang Review vào Drive 0I/00_MASTER_REVIEW/' + drvRes.fileName + '!', 'ok');
+          } else {
+            if (stEl) stEl.textContent = '✓ Đã chưng cất xong Cẩm Nang Review (bấm Copy hoặc Tải .MD)!';
+            MOD_01_CORE_UTILS.AppToast.show('Đã chưng cất xong Cẩm Nang Review!', 'ok');
+          }
+        }).catch(function (err) {
+          if (btn) { btn.disabled = false; btn.textContent = '📚 Chưng Cất Cẩm Nang Review (AI + Lưu Drive)'; }
+          if (contentEl) contentEl.textContent = 'Lỗi AI chưng cất Cẩm Nang: ' + err.message;
+        });
+      }
+
       function switchBrainMode(modeKey) {
         state.activeMode = modeKey || 'atoms';
-        var modes = ['atoms', 'sop', 'prompt', 'ailab', 'export'];
-        var mapEl = { atoms: 'tab9PaneAtoms', sop: 'tab9PaneSop', prompt: 'tab9PanePrompt', ailab: 'tab9PaneAiLab', export: 'tab9PaneExport' };
-        var mapBtn = { atoms: 'btnTab9ModeAtoms', sop: 'btnTab9ModeSop', prompt: 'btnTab9ModePrompt', ailab: 'btnTab9ModeAiLab', export: 'btnTab9ModeExport' };
+        var modes = ['atoms', 'sop', 'prompt', 'ailab', 'export', 'lessons'];
+        var mapEl = { atoms: 'tab9PaneAtoms', sop: 'tab9PaneSop', prompt: 'tab9PanePrompt', ailab: 'tab9PaneAiLab', export: 'tab9PaneExport', lessons: 'tab9PaneLessons' };
+        var mapBtn = { atoms: 'btnTab9ModeAtoms', sop: 'btnTab9ModeSop', prompt: 'btnTab9ModePrompt', ailab: 'btnTab9ModeAiLab', export: 'btnTab9ModeExport', lessons: 'btnTab9ModeLessons' };
         modes.forEach(function (m) {
           var p = document.getElementById(mapEl[m]);
           var b = document.getElementById(mapBtn[m]);
           if (p) p.style.display = (m === state.activeMode) ? 'block' : 'none';
           if (b) b.classList.toggle('active', m === state.activeMode);
         });
-        if (state.activeMode === 'sop') renderSopPane();
+        if (state.activeMode === 'sop') { if (state.sopSubView === '7stages') renderSopPane(); else renderFullPlaybookPane(); }
         if (state.activeMode === 'ailab') renderAiLabSidePanels();
-        if (state.activeMode === 'ailab') renderAiLabSidePanels();
+        if (state.activeMode === 'lessons') renderLessonsHubPane();
         if (state.activeMode === 'export') {
           var sqlEl = document.getElementById('tab9NeonBrainSqlBox');
           if (sqlEl && !sqlEl.textContent) sqlEl.textContent = buildNeonSuperBrainPgvectorSql();
@@ -1630,10 +2349,15 @@
         return Promise.all([
           buildUniversalSourceCatalog(),
           MOD_02_STORAGE_ADAPTER.getAll('super_brain_atoms', false),
-          loadSopVersionsFromDb()
+          loadSopVersionsFromDb(),
+          MOD_02_STORAGE_ADAPTER.getAll('steal_blueprints', false).catch(function () { return []; }),
+          loadFullPlaybookFromDb()
         ]).then(function (res) {
           state.allAtoms = (res[1] || []).sort(function (a, b) {
             if (Boolean(b.BattleTested) !== Boolean(a.BattleTested)) return b.BattleTested ? 1 : -1;
+            return String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || ''));
+          });
+          state.allBlueprints = (res[3] || []).sort(function (a, b) {
             return String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || ''));
           });
           render();
@@ -1684,7 +2408,8 @@
             alertBar.classList.remove('visible');
           }
         }
-        if (state.activeMode === 'sop') renderSopPane();
+        if (state.activeMode === 'sop') { if (state.sopSubView === '7stages') renderSopPane(); else renderFullPlaybookPane(); }
+        renderLessonsHubPane();
 
         var navB = document.getElementById('tab9NewAtomsBadge');
         if (navB) {
@@ -1809,7 +2534,7 @@
         if (bNext) bNext.onclick = function () { state.page++; render(); };
 
         // Bind 3 Subtabs + SOP Builder + Red Diff + Pre-Build Super Prompt + AI IDE Exports
-        ['btnTab9ModeAtoms', 'btnTab9ModeSop', 'btnTab9ModePrompt', 'btnTab9ModeAiLab', 'btnTab9ModeExport'].forEach(function (bid) {
+        ['btnTab9ModeAtoms', 'btnTab9ModeSop', 'btnTab9ModePrompt', 'btnTab9ModeAiLab', 'btnTab9ModeExport', 'btnTab9ModeLessons'].forEach(function (bid) {
           var el = document.getElementById(bid);
           if (el) el.onclick = function () { switchBrainMode(this.getAttribute('data-t9-mode')); };
         });
@@ -1817,6 +2542,21 @@
         if (bAlertAi) bAlertAi.onclick = function () { switchBrainMode('sop'); generateLivingSop(true); };
         var bAlert0d = document.getElementById('btnTab9AlertRebuild0d');
         if (bAlert0d) bAlert0d.onclick = function () { switchBrainMode('sop'); generateLivingSop(false); };
+        var bSopPb = document.getElementById('btnTab9SopViewPlaybook');
+        if (bSopPb) bSopPb.onclick = function () { switchSopSubView('playbook'); };
+        var bSop7 = document.getElementById('btnTab9SopView7Stages');
+        if (bSop7) bSop7.onclick = function () { switchSopSubView('7stages'); };
+        var bAiPb = document.getElementById('btnTab9AiBuildFullPlaybook');
+        if (bAiPb) bAiPb.onclick = runAiBuildFullPlaybook;
+        var bExpPb = document.getElementById('btnTab9ExportFullPlaybookMd');
+        if (bExpPb) bExpPb.onclick = function () {
+          downloadPlainFile('VAM_FULL_VIBECODE_PLAYBOOK_4_PROMPTS_' + MOD_01_CORE_UTILS.nowIso().slice(0, 10) + '.md', buildFullPlaybookMarkdown());
+          MOD_01_CORE_UTILS.AppToast.show('✓ Đã tải Trọn Bộ Quy Trình Vibe Code Full A–Z + 4 Super Prompts (.MD)!', 'ok');
+        };
+        var bCpPb = document.getElementById('btnTab9CopyFullPlaybookMd');
+        if (bCpPb) bCpPb.onclick = function () {
+          MOD_01_CORE_UTILS.copyPlainText(buildFullPlaybookMarkdown(), '✓ Đã Copy Trọn Bộ Quy Trình Vibe Code Full A–Z + 4 Super Prompts!');
+        };
         var bGenAi = document.getElementById('btnTab9GenSopAi');
         if (bGenAi) bGenAi.onclick = function () { generateLivingSop(true); };
         var bGen0d = document.getElementById('btnTab9GenSop0d');
@@ -2002,6 +2742,31 @@
         var bDlSql = document.getElementById('btnTab9DlNeonBrainSql');
         if (bDlSql) bDlSql.onclick = function () { downloadPlainFile('neon_super_brain_pgvector.sql', buildNeonSuperBrainPgvectorSql()); };
 
+        // Phase 4 bindings: Lesson Hub & Master Digest
+        var bDistDig = document.getElementById('btnTab9DistillLessonDigest');
+        if (bDistDig) bDistDig.onclick = distillMasterLessonReviewDigest;
+        var bOpenDr0I = document.getElementById('btnTab9OpenDrive0I');
+        if (bOpenDr0I) {
+          bOpenDr0I.onclick = function () {
+            MOD_02_STORAGE_ADAPTER.callGasBackend({ action: 'getSuperBrainVaultOverview' }).then(function (r) {
+              if (r && r.ok && r.brainRootUrl) window.open(r.brainRootUrl, '_blank', 'noopener');
+              else MOD_01_CORE_UTILS.AppToast.show((r && r.error) || 'Cần cập nhật Code.gs & GAS_Vault_Utils.gs V4.6.0.', 'warn');
+            }).catch(function (e) { MOD_01_CORE_UTILS.AppToast.show('Lỗi mở Drive 0I: ' + e.message, 'err'); });
+          };
+        }
+        var inpLs = document.getElementById('t9lSearchInput');
+        if (inpLs) inpLs.oninput = function () { state.lessonSearchQuery = String(this.value || '').trim().toLowerCase(); renderLessonsHubPane(); };
+        var selLm = document.getElementById('t9lModuleFilterSel');
+        if (selLm) selLm.onchange = function () { state.lessonModFilter = this.value; renderLessonsHubPane(); };
+        var selLst = document.getElementById('t9lStatusFilterSel');
+        if (selLst) selLst.onchange = function () { state.lessonStatusFilter = this.value; renderLessonsHubPane(); };
+        var bCpDig = document.getElementById('btnT9lCopyDigest');
+        if (bCpDig) bCpDig.onclick = function () { if (state.lastLessonDigestText) MOD_01_CORE_UTILS.copyPlainText(state.lastLessonDigestText, 'Đã Copy Cẩm Nang Review!'); };
+        var bDlDig = document.getElementById('btnT9lDownloadDigest');
+        if (bDlDig) bDlDig.onclick = function () { if (state.lastLessonDigestText) downloadPlainFile('CAM_NANG_REVIEW_' + state.lastLessonDigestScope + '_' + MOD_01_CORE_UTILS.nowIso().slice(0, 10) + '.md', state.lastLessonDigestText); };
+        var bClsDig = document.getElementById('btnT9lCloseDigest');
+        if (bClsDig) bClsDig.onclick = function () { var p = document.getElementById('tab9LessonDigestPanel'); if (p) p.style.display = 'none'; };
+
         MOD_01_CORE_UTILS.EventBus.on('DB_CHANGED', function () {
           clearTimeout(state.autoSyncTimer);
           state.autoSyncTimer = setTimeout(function () { syncNewSourcesIntoBrainLocal(true); }, 2500);
@@ -2029,7 +2794,12 @@
         buildNeonSuperBrainPgvectorSql: buildNeonSuperBrainPgvectorSql,
         buildAntigravityGeminiMd: buildAntigravityGeminiMd,
         buildAntigravityTaskSpecMd: buildAntigravityTaskSpecMd,
-        buildAntigravitySetupBat: buildAntigravitySetupBat
+        buildAntigravitySetupBat: buildAntigravitySetupBat,
+        receiveUpgradeSpecForAntigravity: receiveUpgradeSpecForAntigravity,
+        switchBrainMode: switchBrainMode,
+        receiveBatchForFullPlaybook: receiveBatchForFullPlaybook,
+        getDefaultStarterFullPlaybook: getDefaultStarterFullPlaybook,
+        buildFullPlaybookMarkdown: buildFullPlaybookMarkdown
       };
     })();
     /* === MODULE MOD_16_SUPER_BRAIN END === */

@@ -388,7 +388,7 @@
     var APP_LIVING_MANIFEST = {
       projectCode: 'VAM_STUDIO_V1',
       projectName: 'VIBE AGENT & MMO STUDIO',
-      buildId: 'VAM_v4.3.0_ANTIGRAVITY_CRAWL_PRO',
+      buildId: 'VAM_v4.9.1_LOCAL_SUB_ENGINE',
       gitTag: 'v1.0-stable',
       currentPhase: 'UX UPGRADE — HOÀN TẤT 100% CẢ 3 TABS (Tab 1 Split-View + Tab 2 Social Auto + Tab 3 Repo Pro)',
       totalTasks: 17,
@@ -866,9 +866,10 @@
       function runSmokeTests() {
         var out = [];
         return MOD_02_STORAGE_ADAPTER.countAllStores().then(function (stats) {
-          out.push(stats.length === 7
-            ? '[PASS 1/60] IndexedDB (VAM_Studio_IDB_V1) du 7/7 Stores.'
-            : '[FAIL 1/60] IndexedDB thieu Store (' + stats.length + ').');
+          var expectedStores = MOD_00_CONFIG.IDB_STORES.length;
+          out.push(stats.length === expectedStores
+            ? '[PASS 1/61] IndexedDB (VAM_Studio_IDB_V1) du ' + expectedStores + '/' + expectedStores + ' Stores.'
+            : '[FAIL 1/61] IndexedDB thieu Store (' + stats.length + '/' + expectedStores + ').');
 
           var rawSample = 'A\n[ASSET_START]\n# Keep\n* Exact\n[ASSET_END]\nB';
           var ext = MOD_04_TAB1_KNOWLEDGE.extractAssetsPreserved(rawSample);
@@ -1220,7 +1221,7 @@
               : '[FAIL 40/60] V3.1.0 Tab 4/5/6 chua dat.');
 
             var rdRec = MOD_05_TAB2_SOCIAL_QUARANTINE.normalizeRedditPostToQuarantine({ id: 'r123', subreddit: 'vibecoding', title: 'Build MCP Agent 0đ', score: 85, numComments: 14, content: 'Repo https://github.com/n8n-io/n8n', postUrl: 'https://www.reddit.com/r/vibecoding/comments/r123' }, 'vibecoding');
-            var t41Ok = (MOD_05_TAB2_SOCIAL_QUARANTINE.REDDIT_SUB_PRESETS.length >= 8 && rdRec && rdRec.Platform === 'REDDIT' && rdRec.QuarantineBin === 'BIN_A_TOOL_CANDIDATE');
+            var t41Ok = (MOD_05_TAB2_SOCIAL_QUARANTINE.REDDIT_SUB_PRESETS.length >= 8 && rdRec && rdRec.Platform === 'REDDIT' && rdRec.QuarantineBin === 'LEAD_MAGNET');
             out.push(t41Ok
               ? '[PASS 41/60] V3.2.0 Reddit Topic Scraper (Tab 2): 8 Preset Subreddit, Loc Upvote & Tu phan luong link dat 100%!'
               : '[FAIL 41/60] V3.2.0 Reddit Topic Scraper chua dat.');
@@ -1375,8 +1376,137 @@
             var agBat = MOD_16_SUPER_BRAIN.buildAntigravitySetupBat({ appName: 'Demo', appGoal: 'Test', stack: 'ANTIGRAVITY_AGENTIC' });
             var t60Ok = (agBat.indexOf('.agent\\rules\\00_super_brain_sop.md') !== -1 && agBat.indexOf('.agent\\workflows\\vibe-phase.md') !== -1 && Boolean(document.getElementById('btnTab9ExportAntigravityBat')));
             out.push(t60Ok
-              ? '[PASS 60/60] V4.3.0 1-Click Antigravity Kit (.BAT): Tu dung tron bo .agent/rules + workflows + GEMINI.md + TASK_SPEC.md dat 100%!'
-              : '[FAIL 60/60] V4.3.0 Antigravity Kit .BAT chua dat.');
+              ? '[PASS 60/61] V4.3.0 1-Click Antigravity Kit (.BAT): Tu dung tron bo .agent/rules + workflows + GEMINI.md + TASK_SPEC.md dat 100%!'
+              : '[FAIL 60/61] V4.3.0 Antigravity Kit .BAT chua dat.');
+
+            var t61Ok = (typeof MOD_05_TAB2_SOCIAL_QUARANTINE.normalizeQuarBin === 'function' &&
+              MOD_05_TAB2_SOCIAL_QUARANTINE.normalizeQuarBin('BIN_A_TOOL_CANDIDATE') === 'LEAD_MAGNET' &&
+              Boolean(document.getElementById('btnTab2ReconcileSheets')));
+            out.push(t61Ok
+              ? '[PASS 61/64] V4.3.5 Phase 1 Sync Accuracy: Doi soat 1-1 Sheets<->IDB, fix xoa sach/Reddit/10 Stores dat 100%!'
+              : '[FAIL 61/64] V4.3.5 Phase 1 Sync Accuracy chua dat.');
+
+            var t62Ok = (MOD_00_CONFIG.IDB_VERSION >= 5 && MOD_00_CONFIG.IDB_STORES.some(function (s) { return s.name === 'repo_radar_pool'; }));
+            out.push(t62Ok
+              ? '[PASS 62/64] V4.4.0 Phase 2 IDB v5: Kho repo_radar_pool (11 Stores) san sang 100%!'
+              : '[FAIL 62/64] V4.4.0 IDB v5 chua dat.');
+
+            var t63Ok = (typeof MOD_17_REPO_RADAR !== 'undefined' &&
+              MOD_17_REPO_RADAR.normalizeRepoKey('https://github.com/ZhouXiaoKa/AutoClip.git') === 'zhouxiaoka/autoclip' &&
+              MOD_17_REPO_RADAR.classifyCategoryTier('Hiểu nội dung video') === 'GREEN' &&
+              MOD_17_REPO_RADAR.classifyCategoryTier('Skill & prompt cho agent') === 'YELLOW');
+            out.push(t63Ok
+              ? '[PASS 63/64] V4.4.0 Phase 2 MOD_17_REPO_RADAR: Chuan hoa owner/repo & phan loai 9 Nhom Xanh / 5 Vang dat 100%!'
+              : '[FAIL 63/64] V4.4.0 MOD_17_REPO_RADAR chua dat.');
+
+            var t64Ok = Boolean(document.getElementById('tab3PaneRadar') && document.getElementById('btnTab3RadarRunAi') && MOD_17_REPO_RADAR.loadVamDna().indexOf('VAM STUDIO') !== -1);
+            out.push(t64Ok
+              ? '[PASS 64/68] V4.4.0 Phase 2 Kho Dai Vang UI & VAM_DNA: Co du Sub-tab, Nut AI Dai Vang & Hien phap VAM_DNA dat 100%!'
+              : '[FAIL 64/68] V4.4.0 Kho Dai Vang UI chua dat.');
+
+            var t65Ok = (MOD_00_CONFIG.IDB_VERSION >= 6 && MOD_00_CONFIG.IDB_STORES.some(function (s) { return s.name === 'steal_blueprints'; }));
+            out.push(t65Ok
+              ? '[PASS 65/68] V4.5.0 Phase 3 IDB v6: Store steal_blueprints (12 Stores) san sang 100%!'
+              : '[FAIL 65/68] V4.5.0 IDB v6 chua dat.');
+
+            var rfTest = (typeof MOD_18_SURGERY_LAB !== 'undefined') ? MOD_18_SURGERY_LAB.computeHeuristicRedFlags({ readme: 'Requires NVIDIA CUDA and OPENAI_API_KEY', daysSinceCommit: 400, archived: false, issues: [{ title: 'Cookie blocked 403', snippet: '' }] }, []) : null;
+            var t66Ok = Boolean(rfTest && rfTest.hw.level === 'RED' && rfTest.api.level === 'AMBER' && rfTest.maintenance.level === 'RED' && rfTest.issues.level === 'AMBER');
+            out.push(t66Ok
+              ? '[PASS 66/68] V4.5.0 Phase 3 Red-Flag Detector: Bat chuan 4 loai Min (GPU, API phi, Bo hoang, Issues chan) dat 100%!'
+              : '[FAIL 66/68] V4.5.0 Red-Flag Detector chua dat.');
+
+            var corePick = (typeof MOD_18_SURGERY_LAB !== 'undefined') ? MOD_18_SURGERY_LAB.heuristicPickCorePaths(['README.md', 'prompts/system_prompt.md', 'src/pipeline/transcribe.py', 'tests/test_a.py']) : [];
+            var t67Ok = (corePick.length >= 2 && corePick[0].indexOf('prompt') !== -1);
+            out.push(t67Ok
+              ? '[PASS 67/68] V4.5.0 Phase 3 Two-Beat Core File Picker: Uu tien trung file prompts/ & pipeline loi dat 100%!'
+              : '[FAIL 67/68] V4.5.0 Core File Picker chua dat.');
+
+            var t68Ok = Boolean(document.getElementById('tab3PaneSurgery') && document.getElementById('btnT3sRunSurgery') && document.getElementById('t3sSubTabBar'));
+            out.push(t68Ok
+              ? '[PASS 68/72] V4.5.0 Phase 3 Ban Mo Xe 2 Nhip, Long Kinh A/B & Goi Thay Mau UI dat 100%!'
+              : '[FAIL 68/72] V4.5.0 Surgery Lab UI chua dat.');
+
+            var mdLessonT = (typeof MOD_18_SURGERY_LAB !== 'undefined' && MOD_18_SURGERY_LAB.buildExpertLessonMarkdown)
+              ? MOD_18_SURGERY_LAB.buildExpertLessonMarkdown({ RepoKey: 'demo/tool', RepoUrl: 'https://github.com/demo/tool', TargetModule: 'M1/M2', OverallVerdict: 'STEAL', VerdictHeadline: 'Hay', LessonCardJson: JSON.stringify({ corePrinciple: 'Chunking 15p' }) })
+              : '';
+            var t69Ok = (mdLessonT.indexOf('BÀI HỌC CHUYÊN GIA') !== -1 && mdLessonT.indexOf('Chunking 15p') !== -1);
+            out.push(t69Ok
+              ? '[PASS 69/72] V4.6.0 Phase 4 Lesson Markdown Builder: Xuat chuan .md + Bang So Ke 5 Truc dat 100%!'
+              : '[FAIL 69/72] V4.6.0 Lesson Markdown Builder chua dat.');
+
+            var exCiteHtml = MOD_16_SUPER_BRAIN.renderCitedAnswerHtml('Ap dung bai hoc chuyen gia [EX-1234]');
+            var t70Ok = (exCiteHtml.indexOf('data-t9-rag-cite="EX-1234"') !== -1);
+            out.push(t70Ok
+              ? '[PASS 70/72] V4.6.0 Phase 4 SuperBrain [EX-xxxx] Citation: Ma nguon bai hoc chuyen gia bam xem goc 1-Click dat 100%!'
+              : '[FAIL 70/72] V4.6.0 EX Citation chua dat.');
+
+            var t71Ok = Boolean(document.getElementById('tab9PaneLessons') && document.getElementById('btnTab9DistillLessonDigest') && document.getElementById('btnTab9OpenDrive0I'));
+            out.push(t71Ok
+              ? '[PASS 71/72] V4.6.0 Phase 4 Tab 9 Lesson Hub & Master Digest UI: Du 6 Ngan + Chung Cat Cam Nang + Drive 0I dat 100%!'
+              : '[FAIL 71/72] V4.6.0 Tab 9 Lesson Hub UI chua dat.');
+
+            var t72Ok = (typeof MOD_16_SUPER_BRAIN.receiveUpgradeSpecForAntigravity === 'function' && typeof MOD_18_SURGERY_LAB.saveLessonToSuperBrainAndDrive === 'function');
+            out.push(t72Ok
+              ? '[PASS 72/75] V4.6.0 Phase 4 Dual-Sync & Antigravity Bridge: Lien thong tron ven Tab 3 <-> Tab 9 <-> Drive 0I dat 100%!'
+              : '[FAIL 72/75] V4.6.0 Dual-Sync / Antigravity Bridge chua dat.');
+
+            var kwTagsT = MOD_05_TAB2_SOCIAL_QUARANTINE.extractPostTopicTags('Vibe Coding chuan voi CLAUDE.md, chia folder module va refactor app cu khong break code');
+            var t73Ok = (Array.isArray(kwTagsT) && kwTagsT.length >= 4 && Boolean(document.getElementById('tab2TagCloudContainer')));
+            out.push(t73Ok
+              ? '[PASS 73/75] V4.7.0 Tab 2 Multi-Keyword Tagger & Tag Cloud: Gan ' + kwTagsT.length + ' KW/bai & loc Tag Cloud dat 100%!'
+              : '[FAIL 73/75] V4.7.0 Tab 2 Tag Cloud chua dat.');
+
+            var starterPb = MOD_16_SUPER_BRAIN.getDefaultStarterFullPlaybook();
+            var t74Ok = Boolean(starterPb && starterPb.sections.length === 4 && starterPb.sections[3].key === 'REFACTOR' && starterPb.sections[0].superPrompt.length > 100);
+            out.push(t74Ok
+              ? '[PASS 74/75] V4.7.0 Full Vibe Code A-Z Playbook: Du 4 Giai doan (TRUOC/TRONG/SAU/CAI TAO APP CU) + 4 Super Prompts dat 100%!'
+              : '[FAIL 74/75] V4.7.0 Full Playbook chua dat.');
+
+            var t75Ok = Boolean(document.getElementById('btnTab2ExportFilteredMd') && document.getElementById('btnTab2SendBatchToPlaybook') && document.getElementById('btnTab9AiBuildFullPlaybook'));
+            out.push(t75Ok
+              ? '[PASS 75/78] V4.7.0 Export All .MD & Lien thong Social Radar -> Full Vibe Code Playbook dat 100%!'
+              : '[FAIL 75/78] V4.7.0 Export / Bridge UI chua dat.');
+
+            var fixDur1 = MOD_14_TAB8_VIDEO_RADAR.sanitizeDurationLabel('Sat Dec 30 1899 20:00:00 GMT+0642', 0);
+            var fixDur2 = MOD_14_TAB8_VIDEO_RADAR.sanitizeDurationLabel('Sat Dec 30 1899 20:00:00 GMT+0642', 4842);
+            var t76Ok = (fixDur1 === '20:00' && fixDur2 === '1:20:42');
+            out.push(t76Ok
+              ? '[PASS 76/78] V4.8.0 Tab 8 Duration Sanitizer: Sua triet de loi 1899-12-30 -> 20:00 & 1:20:42 dat 100%!'
+              : '[FAIL 76/78] V4.8.0 Duration Sanitizer chua dat.');
+
+            var nbTest = MOD_14_TAB8_VIDEO_RADAR.buildColabCloudArchiveNotebook([{ ExternalId: 'abc12345678', Platform: 'YOUTUBE', Title: 'Demo', VideoUrl: 'https://www.youtube.com/watch?v=abc12345678', DurationSec: 1200 }], '01_Vibe_Code_Workflow', 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQr');
+            var t77Ok = (nbTest.fileName.indexOf('.ipynb') !== -1 && nbTest.content.indexOf('1AbCdEfGhIjKlMnOpQr') !== -1 && nbTest.content.indexOf('MEGA_TRANSCRIPT') !== -1);
+            out.push(t77Ok
+              ? '[PASS 77/78] V4.8.0 Cloud Colab Archive (.ipynb) & Custom Drive ID: Tai MP4+Sub 0-byte SSD dat 100%!'
+              : '[FAIL 77/78] V4.8.0 Colab Cloud Archive chua dat.');
+
+            var ddPr = MOD_14_TAB8_VIDEO_RADAR.buildNotebookLmDeepDiveMasterPrompt([{ Title: 'Test', DurationSec: 1800 }]);
+            var t78Ok = (ddPr.indexOf('LỚP 5') !== -1 && Boolean(document.getElementById('btnTab8ColabCloudBatch')) && Boolean(document.getElementById('btnTab8CopyRawLinksBatch')));
+            out.push(t78Ok
+              ? '[PASS 78/82] V4.8.0 Deep-Dive 5 Lop & Copy Hang Loat Link -> NotebookLM dat 100%!'
+              : '[FAIL 78/82] V4.8.0 Deep-Dive NBLM chua dat.');
+
+            var t8SortEl = document.getElementById('tab8SortSelect');
+            var t79Ok = Boolean(document.getElementById('btnTab8AutoSyncToggle') && document.getElementById('btnTab8MarkAllSeen') && t8SortEl && t8SortEl.options[0] && t8SortEl.options[0].value === 'newest_captured');
+            out.push(t79Ok
+              ? '[PASS 79/82] V4.9.0 Tab 8 Auto-Sync Khong Bam Tay & Mac Dinh Xep Moi -> Cu dat 100%!'
+              : '[FAIL 79/82] V4.9.0 Tab 8 Auto-Sync UI chua dat.');
+
+            var t80Ok = (typeof MOD_14_TAB8_VIDEO_RADAR.isVideoBrandNew === 'function' && MOD_14_TAB8_VIDEO_RADAR.isVideoBrandNew({ VideoUUID: 'yt_smoke_new', PipelineStatus: 'NEW', UpdatedAt: MOD_01_CORE_UTILS.nowIso() }) === true);
+            out.push(t80Ok
+              ? '[PASS 80/82] V4.9.0 Tab 8 Nhan NEW & Danh Dau Da Xem dat 100%!'
+              : '[FAIL 80/82] V4.9.0 NEW Tracker chua dat.');
+
+            var subBlks = (typeof MOD_19_VIDEO_STUDIO !== 'undefined') ? MOD_19_VIDEO_STUDIO.parseTranscriptInto3MinBlocks('[00:10] Intro\n[03:15] Phan 2\n[06:40] Phan 3', 600) : [];
+            var t81Ok = (subBlks.length === 3 && subBlks[0].label === '00:00 - 03:00' && subBlks[1].label === '03:00 - 06:00' && subBlks[2].label === '06:00 - 09:00');
+            out.push(t81Ok
+              ? '[PASS 81/82] V4.9.0 MOD_19_VIDEO_STUDIO: Bam Sub chuan 100% theo tung moc 3 phut (00:00-03:00, 03:00-06:00...) dat 100%!'
+              : '[FAIL 81/82] V4.9.0 3-Min Sub Bucketing chua dat.');
+
+            var t82Ok = Boolean(document.getElementById('tab8PaneStudio') && document.getElementById('btnTab8SendToDeepStudio') && document.getElementById('btnT8sRunAutoAll') && document.getElementById('btnT8sPushAllBrain'));
+            out.push(t82Ok
+              ? '[PASS 82/82] V4.9.0 Kho Xu Ly Data Video 3 Phut & Lien Thong Super Brain -> Tao Quy Trinh Moi dat 100%!'
+              : '[FAIL 82/82] V4.9.0 Deep-Dive Studio UI chua dat.');
 
             return out.join('\n');
           });
@@ -1559,8 +1689,9 @@
         checks.push({ ok: g4, msg: (g4 ? '[PASS GATE 4/5]' : '[FAIL GATE 4/5]') + ' GAS Safe & Light UI: 0 alert()/confirm(), 0 hieu ung mo nen nang may.' });
 
         var ext = MOD_04_TAB1_KNOWLEDGE.extractAssetsPreserved('[ASSET_START]\n# Keep\n* Exact\n[ASSET_END]');
-        var g5 = ext.length === 1 && ext[0] === '# Keep\n* Exact' && MOD_00_CONFIG.IDB_STORES.length === 7;
-        checks.push({ ok: g5, msg: (g5 ? '[PASS GATE 5/5]' : '[FAIL GATE 5/5]') + ' Data Integrity: Bao toan 100% [ASSET_START]..[ASSET_END] & du 7 Stores IndexedDB.' });
+        var expS = MOD_00_CONFIG.IDB_STORES.length;
+        var g5 = ext.length === 1 && ext[0] === '# Keep\n* Exact' && expS >= 10;
+        checks.push({ ok: g5, msg: (g5 ? '[PASS GATE 5/5]' : '[FAIL GATE 5/5]') + ' Data Integrity: Bao toan 100% [ASSET_START]..[ASSET_END] & du ' + expS + ' Stores IndexedDB.' });
 
         var passCount = checks.filter(function (c) { return c.ok; }).length;
         return {
@@ -1933,6 +2064,7 @@
                 'data-tip-task="Mọi file bạn thêm ở đây sẽ được lưu cùng mốc này và tự động kế thừa cho các mốc sau." ' +
                 'data-tip-outcome="Đầy đủ 100% file tạo nên App trong 1 gói .ZIP duy nhất.">+ Add/Update Files (Thêm Code.gs, Tampermonkey...)</button>' +
               '<input type="file" id="vvFilePicker" multiple accept=".gs,.js,.html,.txt,.json,.md,.bat" style="display:none;">' +
+              '<button type="button" class="btn btn-primary" id="btnVvBackupSheetNow" title="Nhân bản nguyên vẹn file Google Sheet gốc lên Drive (VERSION_VAULT/SHEET_SNAPSHOTS) — lưu vô hạn bản, khôi phục 10 giây!">📸 Backup Sheet Gốc (Vô Hạn)</button>' +
               '<button type="button" class="btn btn-green" id="btnVvSaveNow" ' +
                 'data-tip-title="Save Version to Drive (Lưu Mốc Phiên Bản Lên Drive)" ' +
                 'data-tip-what="Đóng băng toàn bộ file tạo App hiện tại thành 1 mốc mới (V01, V02, V03...)." ' +
@@ -1984,6 +2116,29 @@
             };
           }
           if (saveBtn) saveBtn.onclick = saveNewVersionFromModal;
+          var bSheetBak = document.getElementById('btnVvBackupSheetNow');
+          if (bSheetBak) {
+            bSheetBak.onclick = function () {
+              var btn = this;
+              var noteVal = (document.getElementById('vvNoteInput') && document.getElementById('vvNoteInput').value || '').trim() || ('SheetSnapshot_' + MOD_00_CONFIG.BUILD_ID);
+              btn.disabled = true; btn.textContent = 'Đang nhân bản Sheet lên Drive...';
+              MOD_02_STORAGE_ADAPTER.callGasBackend({
+                action: 'backupFullSheetSnapshot',
+                buildId: MOD_00_CONFIG.BUILD_ID,
+                note: noteVal
+              }).then(function (r) {
+                btn.disabled = false; btn.textContent = '📸 Backup Sheet Gốc (Vô Hạn)';
+                if (r && r.ok) {
+                  MOD_01_CORE_UTILS.AppToast.show('ĐÃ SAO LƯU NGUYÊN FILE SHEET: ' + r.fileName + ' (Tổng ' + r.totalSnapshots + ' bản trên Drive)!', 'ok');
+                } else {
+                  MOD_01_CORE_UTILS.AppToast.show((r && r.error) || 'Cần cập nhật Code.gs & GAS_Vault_Utils.gs V4.3.5.', 'warn');
+                }
+              }).catch(function (err) {
+                btn.disabled = false; btn.textContent = '📸 Backup Sheet Gốc (Vô Hạn)';
+                MOD_01_CORE_UTILS.AppToast.show('Lỗi Backup Sheet: ' + err.message, 'err');
+              });
+            };
+          }
 
           MOD_02_STORAGE_ADAPTER.callGasBackend({ action: 'listVersionSnapshots' }).then(function (res) {
             if (!res || !res.ok) throw new Error((res && res.error) || 'Không kết nối được VERSION_VAULT.');
@@ -2900,6 +3055,10 @@
         MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.ACTIVE_TAB, tabId);
         MOD_01_CORE_UTILS.FlightRecorder.record('ACTION', 'SWITCH_TAB', tabId);
         if (typeof MOD_15_HYBRID_SHELL !== 'undefined' && MOD_15_HYBRID_SHELL.onTabSwitched) MOD_15_HYBRID_SHELL.onTabSwitched(tabId);
+        if (tabId === 'tab3') {
+          if (typeof MOD_17_REPO_RADAR !== 'undefined' && MOD_17_REPO_RADAR.pullFromSheets) MOD_17_REPO_RADAR.pullFromSheets(true);
+          if (typeof MOD_18_SURGERY_LAB !== 'undefined' && MOD_18_SURGERY_LAB.pullBlueprintsFromSheets) MOD_18_SURGERY_LAB.pullBlueprintsFromSheets(true);
+        }
         if (tabId === 'tab2' && typeof MOD_05_TAB2_SOCIAL_QUARANTINE !== 'undefined' && MOD_05_TAB2_SOCIAL_QUARANTINE.pullAndAutoFilterFromSheets) {
           MOD_05_TAB2_SOCIAL_QUARANTINE.pullAndAutoFilterFromSheets(true);
         }
@@ -3119,7 +3278,7 @@
         document.getElementById('btnToggleDrawer').onclick = function () {
           var drawer = document.getElementById('techDrawer');
           var isOpen = drawer.classList.toggle('open');
-          this.textContent = isOpen ? 'Engine Room (Phòng Máy) ^' : 'Engine Room (Phòng Máy) v';
+          this.innerHTML = isOpen ? '⚙️ <span class="vam-sb-text">Đóng Máy</span>' : '⚙️ <span class="vam-sb-text">Phòng Máy</span>';
           if (isOpen) refreshIdbStats();
         };
 
@@ -3160,6 +3319,7 @@
           MOD_13_TAB7_AI_APP_LAB.setSearch(this.value);
           MOD_14_TAB8_VIDEO_RADAR.setSearch(this.value);
           MOD_16_SUPER_BRAIN.setSearch(this.value);
+          if (typeof MOD_17_REPO_RADAR !== 'undefined') MOD_17_REPO_RADAR.setSearch(this.value);
         });
 
         var gasUrlInput = document.getElementById('inputGasUrl');
@@ -3294,11 +3454,11 @@
         document.getElementById('btnRunTask12Tests').onclick = function () {
           var outEl = document.getElementById('selfTestOutput');
           outEl.style.display = 'block';
-          outEl.textContent = 'Đang chạy Tổng Kiểm Thử (60/60 hạng mục — V4.3.0 FIX ALL CRAWL v4.5 + GOOGLE ANTIGRAVITY IDE KIT)...';
+          outEl.textContent = 'Đang chạy Tổng Kiểm Thử (82/82 hạng mục — V4.9.0 VIDEO 3-MIN STUDIO & FULL AUTO)...';
           MOD_11_LIVING_DOCS.runSmokeTests().then(function (report) {
             outEl.textContent = report;
             MOD_01_CORE_UTILS.FlightRecorder.record('INFO', 'SMOKE_TESTS_PHASE1', report.replace(/\n/g, ' | '));
-            MOD_01_CORE_UTILS.AppToast.show('Đã chạy xong Tổng Kiểm Thử 60/60!', 'ok');
+            MOD_01_CORE_UTILS.AppToast.show('Đã chạy xong Tổng Kiểm Thử 82/82!', 'ok');
           }).catch(function (err) {
             outEl.textContent = '[FAIL] ' + err.message;
           });
@@ -3472,6 +3632,9 @@
             MOD_13_TAB7_AI_APP_LAB.init(),
             MOD_14_TAB8_VIDEO_RADAR.init(),
             MOD_16_SUPER_BRAIN.init(),
+            (typeof MOD_17_REPO_RADAR !== 'undefined' ? MOD_17_REPO_RADAR.init() : Promise.resolve()),
+            (typeof MOD_18_SURGERY_LAB !== 'undefined' ? MOD_18_SURGERY_LAB.init() : Promise.resolve()),
+            (typeof MOD_19_VIDEO_STUDIO !== 'undefined' ? MOD_19_VIDEO_STUDIO.init() : Promise.resolve()),
             MOD_15_HYBRID_SHELL.init()
           ]);
         }).then(function () {

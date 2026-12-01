@@ -2778,3 +2778,258 @@
       flex-direction: column;
       gap: 8px;
     }
+
+
+    /* =========================================================================
+     * V4.4.0 PHASE 2: TAB 3 REPO RADAR (KHO DAI VANG TOPREPO + PHANDONGGIANG)
+     * ========================================================================= */
+    .t3r-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 10px;
+    }
+    .t3r-card {
+      background: var(--vam-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .t3r-card.is-consensus {
+      border: 1.5px solid #f59e0b;
+      border-left: 4px solid #d97706;
+      background: #fffbeb;
+    }
+    .t3r-card.is-shortlisted {
+      border-left: 4px solid #7c3aed;
+    }
+    body.vam-dark .t3r-card.is-consensus {
+      background: #2b1d07;
+      border-color: #d97706;
+    }
+    .t3r-consensus-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      background: #f59e0b;
+      color: #ffffff;
+    }
+    .t3r-note-vn {
+      font-size: 11.5px;
+      color: #065f46;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-top: 4px;
+    }
+    .t3r-ai-verdict {
+      font-size: 11.5px;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-top: 4px;
+    }
+    @media (max-width: 767px) {
+      .t3r-grid { grid-template-columns: 1fr !important; }
+    }
+
+
+    /* =========================================================================
+     * V4.5.0 PHASE 3: SURGERY LAB (RED FLAGS, LESSON CARD, A/B PROMPT SANDBOX)
+     * ========================================================================= */
+    .t3s-rf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .t3s-rf-card {
+      border-radius: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--vam-surface);
+    }
+    .t3s-rf-card.rf-green { background: #ecfdf5; border-color: #6ee7b7; border-left: 4px solid #059669; color: #065f46; }
+    .t3s-rf-card.rf-amber { background: #fffbeb; border-color: #fcd34d; border-left: 4px solid #d97706; color: #92400e; }
+    .t3s-rf-card.rf-red   { background: #fef2f2; border-color: #fca5a5; border-left: 4px solid #dc2626; color: #991b1b; }
+    body.vam-dark .t3s-rf-card.rf-green { background: #064e3b; color: #d1fae5; }
+    body.vam-dark .t3s-rf-card.rf-amber { background: #451a03; color: #fef3c7; }
+    body.vam-dark .t3s-rf-card.rf-red   { background: #450a0a; color: #fee2e2; }
+
+    .t3s-lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+    .t3s-lesson-tile {
+      background: var(--vam-surface);
+      border: 1px solid #bbf7d0;
+      border-left: 4px solid #059669;
+      border-radius: 7px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .t3s-lesson-tile strong { display: block; margin-bottom: 3px; color: var(--text-main); }
+
+    .t3s-ab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 820px) {
+      .t3s-ab-grid { grid-template-columns: 1fr !important; }
+    }
+
+
+    /* =========================================================================
+     * V4.6.0 PHASE 4: TAB 9 LESSON HUB CARDS (GRADUATED EVOLUTION TRACKER)
+     * ========================================================================= */
+    .t9-lesson-card {
+      background: var(--vam-surface);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid #7c3aed;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .t9-lesson-card.is-graduated {
+      border-left-color: #059669;
+      background: #f0fdf4;
+    }
+    body.vam-dark .t9-lesson-card.is-graduated {
+      background: #064e3b;
+    }
+
+
+    /* =========================================================================
+     * V4.7.0: TAB 2 TAG CLOUD + TOP POST KEYWORDS + TAB 9 FULL VIBE CODE PLAYBOOK
+     * ========================================================================= */
+    .t2-tagcloud-card {
+      border: 1.5px solid #c4b5fd;
+      background: #faf5ff;
+    }
+    body.vam-dark .t2-tagcloud-card {
+      background: #1e1b4b;
+      border-color: #6d28d9;
+    }
+    .t2-tagcloud-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .t2-tc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .t2-tc-pill:hover { border-color: #7c3aed; background: #f3e8ff; color: #5b21b6; }
+    .t2-tc-pill.active { background: #7c3aed !important; color: #ffffff !important; border-color: #6d28d9 !important; }
+    .t2-tc-pill.hot-sz { font-size: 12.5px; padding: 4px 10px; border-color: #a855f7; }
+    .t2-tc-cnt {
+      background: rgba(15, 23, 42, 0.1);
+      border-radius: 999px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .t2-tc-pill.active .t2-tc-cnt { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+    .t2-post-kw-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .t2-kw-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+    }
+    .t2-kw-vibe     { background: #ede9fe; color: #5b21b6; border-color: #c084fc; }
+    .t2-kw-spec     { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+    .t2-kw-rules    { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .t2-kw-folder   { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .t2-kw-refactor { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .t2-kw-prompt   { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+    .t2-kw-agent    { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .t2-kw-ux       { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+    .t2-kw-sec      { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+    .t2-kw-deploy   { background: #e2e8f0; color: #1e293b; border-color: #94a3b8; }
+
+    .t9-pb-section {
+      background: var(--vam-surface);
+      border: 1.5px solid var(--border-strong);
+      border-top: 4px solid #2563eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .t9-pb-section.sec-during   { border-top-color: #7c3aed; }
+    .t9-pb-section.sec-after    { border-top-color: #059669; }
+    .t9-pb-section.sec-refactor { border-top-color: #dc2626; background: #fffafa; }
+    body.vam-dark .t9-pb-section.sec-refactor { background: #261010; }
+    .t9-pb-step-item {
+      padding: 7px 10px;
+      background: var(--vam-bg-canvas);
+      border: 1px solid var(--vam-border-subtle);
+      border-radius: 7px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .t9-pb-pitfall-box {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-left: 4px solid #dc2626;
+      border-radius: 7px;
+      padding: 8px 11px;
+      margin: 8px 0 10px 0;
+      font-size: 12.5px;
+      color: #991b1b;
+    }
+    body.vam-dark .t9-pb-pitfall-box { background: #3b1010; color: #fecaca; }
+    .t9-pb-prompt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+
+    /* V4.9.0: Tab 8 Video NEW Highlight & Deep-Dive Studio */
+    .list-item.t8-vid-is-new {
+      border-left: 4px solid #f97316 !important;
+      background: #fff7ed;
+    }
+    body.vam-dark .list-item.t8-vid-is-new {
+      background: #2b1708;
+    }

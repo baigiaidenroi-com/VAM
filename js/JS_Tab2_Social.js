@@ -14,6 +14,142 @@
       };
       var PLATFORM_ORDER = ['FACEBOOK_GROUP', 'FACEBOOK_PAGE', 'FACEBOOK_PROFILE', 'FACEBOOK_SAVED', 'THREADS'];
 
+      /* === V4.7.0: MULTI-KEYWORD TOPIC TAGGER + TAG CLOUD + EXPORT / REUSE ENGINE === */
+      var TOPIC_TAG_DEFS = [
+        { key: 'vibe_code',      label: 'Vibe Coding',             icon: '🔥', cls: 't2-kw-vibe',     vibeGroup: true,  re: /vibe\s*cod|ai\s*cod|claude\s*code|cursor|antigravity|windsurf|codex|cline|roo\s*code|copilot/i },
+        { key: 'workflow_spec',  label: 'Quy Trình & Spec',        icon: '📋', cls: 't2-kw-spec',     vibeGroup: true,  re: /quy trình|workflow|\bspec\b|\bprd\b|roadmap|phase|từng bước|kiến trúc|architecture|plan|blueprint|chặng/i },
+        { key: 'rules_claudemd', label: 'CLAUDE.md / AGENTS.md',   icon: '📜', cls: 't2-kw-rules',    vibeGroup: true,  re: /claude\.md|agents\.md|cursorrules|rules\.md|gemini\.md|hiến pháp|guardrail|system prompt|luật cho ai/i },
+        { key: 'folder_module',  label: 'Cấu Trúc Folder / Module',icon: '📂', cls: 't2-kw-folder',   vibeGroup: true,  re: /\bfolder\b|thư mục|tách repo|tách file|\bmodule\b|monorepo|component|chia folder|trách nhiệm|root/i },
+        { key: 'refactor_legacy',label: 'Cải Tạo App Cũ',          icon: '🔧', cls: 't2-kw-refactor', vibeGroup: true,  re: /refactor|đập đi xây lại|tách app|app cũ|legacy|tái cấu trúc|viết lại|dính bug cũ|scale được|phá nát dự án/i },
+        { key: 'prompt_skill',   label: 'Prompt & Skill',          icon: '⚡', cls: 't2-kw-prompt',   vibeGroup: true,  re: /\bprompt\b|\bskill\b|context|harness|template|few-shot|chain of thought|câu lệnh/i },
+        { key: 'agent_mcp',      label: 'AI Agent & MCP',          icon: '🤖', cls: 't2-kw-agent',    vibeGroup: false, re: /ai\s*agent|multi-?agent|\bmcp\b|subagent|orchestrat|praxist|openworker|team r&d|n8n|automation|tự động hóa/i },
+        { key: 'ux_ui_mobile',   label: 'UX/UI & Mobile',          icon: '🎨', cls: 't2-kw-ux',       vibeGroup: false, re: /\bux\b|\bui\b|giao diện|responsive|mobile|frontend|tailwind|css|dashboard|design|gradient|mô hình 3d|layout/i },
+        { key: 'debug_sec',      label: 'Debug, Test & Bảo Mật',   icon: '🛡️', cls: 't2-kw-sec',      vibeGroup: true,  re: /debug|\btest\b|smoke test|\bbug\b|security|bảo mật|prompt injection|api key|audit|review|lỗ hổng|hardcode/i },
+        { key: 'deploy_ram',     label: 'Deploy, Server & RAM',    icon: '🚀', cls: 't2-kw-deploy',   vibeGroup: false, re: /deploy|vercel|cloudflare|docker|container|vps|server|nginx|self-?host|\bram\b|\bgpu\b|\bvram\b|neon|postgres|supabase|scale/i },
+        { key: 'github_tool',    label: 'GitHub Repo / Tool',      icon: '🐙', cls: 't2-kw-agent',    vibeGroup: false, re: /github\.com|open[- ]source|mã nguồn mở|\brepo\b|free tool|miễn phí|thay thế/i },
+        { key: 'video_ocr',      label: 'Video / OCR / Media',     icon: '🎬', cls: 't2-kw-ux',       vibeGroup: false, re: /\bvideo\b|youtube|reels|tiktok|remotion|whisper|ocr|pdf|subtitle|phụ đề|tts|voice/i },
+        { key: 'edtech_mmo',     label: 'EdTech / MMO / Sản Phẩm', icon: '💰', cls: 't2-kw-folder',   vibeGroup: false, re: /edtech|\bemi\b|\bclil\b|\bmmo\b|saas|kiếm tiền|khách hàng|giáo dục|học viên|giáo viên|y khoa|production|enterprise/i }
+      ];
+
+      var VIBE_CODE_PRESET_KEYS = ['vibe_code', 'workflow_spec', 'rules_claudemd', 'folder_module', 'refactor_legacy', 'prompt_skill', 'debug_sec'];
+
+      function extractPostTopicTags(rawText) {
+        var txt = String(rawText || '');
+        if (!txt) return [];
+        var matched = [];
+        for (var i = 0; i < TOPIC_TAG_DEFS.length; i++) {
+          var def = TOPIC_TAG_DEFS[i];
+          if (def.re.test(txt)) {
+            matched.push(def);
+          }
+        }
+        return matched.slice(0, 5);
+      }
+
+      function getEntryRawText(entry) {
+        if (!entry || !entry.data) return '';
+        if (entry.kind === 'APPROVED') {
+          return String(entry.data.ConceptTitle || '') + '\n' + String(entry.data.RawSourcePreview || entry.data.CoreSummary3Bullets || '');
+        }
+        return String(entry.data.PostPreview || '') + '\n' + String(entry.data.DetectedToolOrRepoNames || '');
+      }
+
+      function renderPostTopKeywordStripHtml(tags) {
+        if (!tags || tags.length === 0) return '';
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+        return '<div class="t2-post-kw-top">' +
+          '<span class="muted" style="font-size:10.5px;font-weight:800;">🏷️ Chủ đề:</span>' +
+          tags.map(function (t) {
+            var isAct = state.selectedTags.indexOf(t.key) !== -1;
+            return '<button type="button" class="t2-kw-badge ' + t.cls + '" data-t2-tag-click="' + esc(t.key) + '" style="' + (isAct ? 'box-shadow:0 0 0 2px #7c3aed;' : '') + '" title="Bấm để lọc toàn bộ bài có từ khóa ' + esc(t.label) + '">' + t.icon + ' ' + esc(t.label) + '</button>';
+          }).join('') +
+        '</div>';
+      }
+
+      function renderTagCloudPanel(allEntriesBeforeTagFilter) {
+        var box = document.getElementById('tab2TagCloudContainer');
+        var btnClr = document.getElementById('btnTab2ClearTags');
+        if (btnClr) btnClr.style.display = state.selectedTags.length > 0 ? 'inline-flex' : 'none';
+        if (!box) return;
+
+        var counts = {};
+        (allEntriesBeforeTagFilter || []).forEach(function (en) {
+          var tags = en._tags || extractPostTopicTags(getEntryRawText(en));
+          en._tags = tags;
+          tags.forEach(function (t) { counts[t.key] = (counts[t.key] || 0) + 1; });
+        });
+
+        var sortedDefs = TOPIC_TAG_DEFS.filter(function (d) { return (counts[d.key] || 0) > 0; })
+          .sort(function (a, b) { return (counts[b.key] || 0) - (counts[a.key] || 0); });
+
+        if (sortedDefs.length === 0) {
+          box.innerHTML = '<span class="muted" style="font-size:11.5px;">Chưa có bài viết để tạo Đám mây từ khóa.</span>';
+          return;
+        }
+
+        var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
+        var maxCnt = counts[sortedDefs[0].key] || 1;
+        box.innerHTML = sortedDefs.map(function (d) {
+          var c = counts[d.key] || 0;
+          var isAct = state.selectedTags.indexOf(d.key) !== -1;
+          var isHot = c >= Math.max(8, Math.round(maxCnt * 0.45));
+          return '<button type="button" class="t2-tc-pill ' + (isHot ? 'hot-sz ' : '') + (isAct ? 'active' : '') + '" data-t2-tc="' + esc(d.key) + '">' +
+            d.icon + ' ' + esc(d.label) + ' <span class="t2-tc-cnt">' + c + '</span>' +
+          '</button>';
+        }).join('');
+
+        var pills = box.querySelectorAll('[data-t2-tc]');
+        for (var i = 0; i < pills.length; i++) {
+          pills[i].onclick = function () {
+            var k = this.getAttribute('data-t2-tc');
+            var idx = state.selectedTags.indexOf(k);
+            if (idx === -1) state.selectedTags.push(k);
+            else state.selectedTags.splice(idx, 1);
+            state.page = 1;
+            render();
+          };
+        }
+      }
+
+      function buildConsolidatedMarkdownFromEntries(entries, labelTag) {
+        var list = entries || [];
+        var lines = [
+          '# KHO BÀI VIẾT TỔNG HỢP TỪ SOCIAL RADAR — CHỦ ĐỀ: ' + String(labelTag || 'TẤT CẢ').toUpperCase(),
+          '- Ngày xuất: ' + MOD_01_CORE_UTILS.nowIso().slice(0, 10) + ' | Tổng số bài: ' + list.length,
+          '- Mục đích: Đưa vào Gemini Pro / NotebookLM / Super Brain để viết lại Quy Trình Vibe Code Full hoặc tài liệu chuyên sâu.',
+          ''
+        ];
+        list.forEach(function (en, idx) {
+          var raw = en.kind === 'APPROVED'
+            ? cleanSocialPostText(en.data.RawSourcePreview || en.data.CoreSummary3Bullets || '')
+            : cleanSocialPostText(en.data.PostPreview || '');
+          var title = en.kind === 'APPROVED'
+            ? pickCleanTitle(en.data.ConceptTitle, raw, 'Bài #' + (idx + 1))
+            : pickCleanTitle('', raw, 'Bài #' + (idx + 1));
+          var tags = (en._tags || extractPostTopicTags(raw)).map(function (t) { return '#' + t.label; }).join(' ');
+          var url = en.kind === 'APPROVED' ? (en.data.SourceUrl || '') : (en.data.PostUrl || '');
+          var src = en.kind === 'APPROVED' ? (en.data.SourceTitle || '') : (en.data.SourceName || '');
+          var dt = String((en.data && (en.data.PostPublishedAt || en.data.CapturedAt || en.data.CreatedAt)) || '').slice(0, 10);
+
+          lines.push('================================================================');
+          lines.push('## BÀI #' + (idx + 1) + ': ' + title);
+          lines.push('- Chủ đề: ' + (tags || '#General') + ' | Nguồn: ' + src + ' | Ngày: ' + dt + (url ? (' | Link: ' + url) : ''));
+          lines.push('');
+          lines.push(raw);
+          lines.push('');
+        });
+        return lines.join('\n');
+      }
+
+      function getCurrentActiveTagLabels() {
+        if (state.selectedTags.length === 0) return 'Tat_Ca_Bai_Dang_Loc';
+        return state.selectedTags.map(function (k) {
+          var d = TOPIC_TAG_DEFS.find(function (x) { return x.key === k; });
+          return d ? d.label : k;
+        }).join(' + ');
+      }
+
+
       var state = {
         watchlist: [],
         quarantineAll: [],
@@ -39,7 +175,9 @@
         swipeQueue: [],
         swipeIndex: 0,
         swipeOpen: false,
-        sortMode: 'published_desc'
+        sortMode: 'published_desc',
+        lastServerStats: null,
+        selectedTags: []
       };
 
       /* Chuan hoa URL & tu nhan dien chinh xac 1 trong 5 nhom nen tang */
@@ -1051,8 +1189,10 @@
 
               if (dec.route === 'KNOWLEDGE_CARD') {
                 var cleanTxt = cleanSocialPostText(txt);
+                var newCardId = MOD_01_CORE_UTILS.generateUUID();
                 cardsToAdd.push({
-                  CardUUID: MOD_01_CORE_UTILS.generateUUID(),
+                  CardUUID: newCardId,
+                  SourceItemUUID: orig.ItemUUID || '',
                   CategoryCode: dec.categoryCode || 'CAT_09',
                   SourceType: 'SOCIAL_' + (orig.Platform || 'FB'),
                   SourceTitle: (orig.SourceName || 'Social') + (orig.AuthorName ? (' (' + cleanAuthorDisplay(orig.AuthorName) + ')') : ''),
@@ -1070,6 +1210,7 @@
                   CapturedAt: orig.CapturedAt || MOD_01_CORE_UTILS.nowIso()
                 });
                 orig.ReviewStatus = 'APPROVED';
+                orig.LinkedCardUUID = newCardId;
                 orig.IsDeleted = true;
               } else {
                 orig.QuarantineBin = dec.route === 'LEAD_MAGNET' ? 'LEAD_MAGNET' : 'PURE_SPAM';
@@ -1087,13 +1228,18 @@
             }
 
             var batchId = cardsToAdd.length ? MOD_04_TAB1_KNOWLEDGE.startNewBatchId() : '';
-            return Promise.all([
-              cardsToAdd.length ? MOD_04_TAB1_KNOWLEDGE.bulkPutDeduplicatedCards(cardsToAdd, batchId) : Promise.resolve({ added: 0 }),
-              MOD_02_STORAGE_ADAPTER.bulkPut('quarantine_items', updatedQuar)
-            ]).then(function (r) {
-              var added = (r[0] && r[0].added) ? r[0].added : 0;
-              if (binB > 0 && binA === 0) state.activeBin = 'PURE_SPAM';
-              return { total: pending.length, tab1: added, binA: binA, binB: binB, usedAi: pack.usedAi };
+            var saveCardsJob = cardsToAdd.length
+              ? MOD_04_TAB1_KNOWLEDGE.bulkPutDeduplicatedCards(cardsToAdd, batchId)
+              : Promise.resolve({ added: 0, skippedDuplicates: 0 });
+
+            return saveCardsJob.then(function (cardStat) {
+              var added = Number((cardStat && cardStat.added) || 0);
+              var skippedDups = Number((cardStat && cardStat.skippedDuplicates) || 0);
+              if (skippedDups > 0) state.sessionBlockedDups += skippedDups;
+              return MOD_02_STORAGE_ADAPTER.bulkPut('quarantine_items', updatedQuar).then(function () {
+                if (binB > 0 && binA === 0) state.activeBin = 'PURE_SPAM';
+                return { total: pending.length, tab1: added, skippedDups: skippedDups, binA: binA, binB: binB, usedAi: pack.usedAi };
+              });
             });
           });
         });
@@ -1383,7 +1529,7 @@
                   }).catch(function () { return { ok: false }; })
                 ]).then(function (res) {
                   var srv = res[3] || {};
-                  if (delSrcToo && state.selectedSourceId === srcObj.SourceUUID) state.selectedSourceId = 'ALL';
+                  if (delSrcToo && state.selectedSourceUuid === srcObj.SourceUUID) state.selectedSourceUuid = 'ALL';
                   MOD_01_CORE_UTILS.AppToast.show(
                     'HOÀN TẤT XÓA SẠCH "' + srcObj.SourceName + '"! (App: ' + totalCnt + ' bài | Drive 0E: ' + Number(srv.trashedDriveItems || 0) + ' mục đã dọn sạch như chưa tồn tại!)',
                     'ok'
@@ -1572,20 +1718,64 @@
         return { approved: appr, binA: binA, binB: binB, total: appr + binA + binB };
       }
 
-      function pullAndAutoFilterFromSheets(isSilentBackground) {
+      function renderSyncAuditBanner() {
+        var box = document.getElementById('tab2SyncAuditBanner');
+        var txtEl = document.getElementById('tab2SyncAuditText');
+        if (!box || !txtEl) return;
+        var localAppr = state.socialCardsAll.length;
+        var localBinA = getPendingItemsByBin('LEAD_MAGNET', true).length;
+        var localBinB = getPendingItemsByBin('PURE_SPAM', true).length;
+        var localTotal = localAppr + localBinA + localBinB;
+        var srv = state.lastServerStats;
+        if (!srv) {
+          txtEl.innerHTML =
+            'Đối soát số liệu: <strong>App (IDB) đang có ' + localTotal + ' bài</strong> (' + localAppr + ' Hay + ' + (localBinA + localBinB) + ' Cách ly) — bấm <strong>Đối Soát &amp; Bù Bài Từ Sheets</strong> để kiểm tra 1-1 với Google Sheets!';
+          box.style.background = '#f8fafc';
+          box.style.borderColor = '#cbd5e1';
+          return;
+        }
+        var srvUniqueTotal = Number(srv.quarantinePending || 0) + Number(srv.socialCardsCount || 0);
+        var diff = srvUniqueTotal - localTotal;
+        var isMatch = Math.abs(diff) === 0;
+        var colorStyle = isMatch ? 'color:#047857;' : 'color:#b45309;';
+        box.style.background = isMatch ? '#f0fdf4' : '#fffbeb';
+        box.style.borderColor = isMatch ? '#86efac' : '#f59e0b';
+        txtEl.innerHTML =
+          'Đối soát 1-1: <strong>App (IDB) = ' + localTotal + ' bài</strong> (' + localAppr + ' Hay + ' + (localBinA + localBinB) + ' Cách ly) | ' +
+          '<strong>Google Sheets = ' + srvUniqueTotal + ' bài</strong> (' + Number(srv.quarantinePending || 0) + ' Tab 3 + ' + Number(srv.socialCardsCount || 0) + ' Tab 1 | Chặn trùng: ' + Number(srv.blockedDupsTotal || 0) + ') | ' +
+          '<strong style="' + colorStyle + '">' + (isMatch ? '✓ KHỚP 100%' : (diff > 0 ? ('⚠ Thiếu ' + diff + ' bài so với Sheets (bấm Bù Bài)') : ('App nhiều hơn Sheets ' + Math.abs(diff) + ' bài (chưa bấm Đồng Bộ 2 Chiều)'))) + '</strong>';
+      }
+
+      function normalizeQuarBin(rawBin) {
+        var b = String(rawBin || 'LEAD_MAGNET').toUpperCase().trim();
+        if (b === 'BIN_A_TOOL_CANDIDATE' || b === 'LEAD_MAGNET') return 'LEAD_MAGNET';
+        if (b === 'BIN_B_JUNK' || b === 'PURE_SPAM') return 'PURE_SPAM';
+        return 'LEAD_MAGNET';
+      }
+
+      function pullAndAutoFilterFromSheets(isSilentBackground, forceReconcile) {
         if (state.autoSyncBusy) return Promise.resolve({ skipped: true });
         var nowMs = Date.now();
-        if (isSilentBackground && (nowMs - state.lastAutoSyncMs < 8000)) return Promise.resolve({ skipped: true });
+        if (isSilentBackground && !forceReconcile && (nowMs - state.lastAutoSyncMs < 8000)) return Promise.resolve({ skipped: true });
 
         state.autoSyncBusy = true;
         state.lastAutoSyncMs = nowMs;
         var btn = document.getElementById('btnSocialPullGas');
+        var btnRec = document.getElementById('btnTab2ReconcileSheets');
         if (!isSilentBackground && btn) { btn.disabled = true; btn.textContent = 'Đang đồng bộ...'; }
+        if (forceReconcile && btnRec) { btnRec.disabled = true; btnRec.textContent = 'Đang đối soát...'; }
 
-        return MOD_02_STORAGE_ADAPTER.callGasBackend({
-          action: 'syncData', mode: 'pull', stores: ['social_watchlist', 'quarantine_items', 'knowledge_cards']
-        }).then(function (res) {
+        return Promise.all([
+          MOD_02_STORAGE_ADAPTER.callGasBackend({
+            action: 'syncData', mode: 'pull', stores: ['social_watchlist', 'quarantine_items', 'knowledge_cards']
+          }),
+          MOD_02_STORAGE_ADAPTER.callGasBackend({ action: 'getSocialSyncStats' }).catch(function () { return null; })
+        ]).then(function (pairRes) {
+          var res = pairRes[0];
+          var statsRes = pairRes[1];
+          if (statsRes && statsRes.ok) state.lastServerStats = statsRes;
           if (!res || !res.ok) throw new Error((res && res.error) || 'Không kéo được dữ liệu từ Sheets.');
+
           var wlRaw = (res.data && res.data.social_watchlist) || [];
           var wl = wlRaw.map(function (w) {
             var copy = Object.assign({}, w);
@@ -1596,6 +1786,22 @@
           var qi = (res.data && res.data.quarantine_items) || [];
           var kc = (res.data && res.data.knowledge_cards) || [];
 
+          if (!state.lastServerStats) {
+            var qPendCnt = qi.filter(function (x) { return x && x.ItemUUID && String(x.ReviewStatus || 'PENDING').toUpperCase() === 'PENDING'; }).length;
+            var kSocCnt = kc.filter(function (c) {
+              if (!c || !c.CardUUID || c.IsDeleted === true || String(c.IsDeleted).toUpperCase() === 'TRUE') return false;
+              var st = String(c.SourceType || '').toUpperCase();
+              return st.indexOf('SOCIAL_') === 0 || st.indexOf('FACEBOOK') !== -1 || st.indexOf('THREADS') !== -1 || st.indexOf('REDDIT') !== -1;
+            }).length;
+            state.lastServerStats = {
+              ok: true,
+              quarantinePending: qPendCnt,
+              quarantineTotal: qi.length,
+              socialCardsCount: kSocCnt,
+              blockedDupsTotal: wl.reduce(function (acc, w) { return acc + Number(w.BlockedDups || 0); }, 0)
+            };
+          }
+
           return Promise.all([
             MOD_02_STORAGE_ADAPTER.getAll('quarantine_items', true),
             MOD_02_STORAGE_ADAPTER.getAll('social_watchlist', false),
@@ -1603,44 +1809,121 @@
           ]).then(function (localCur) {
             var localQMap = {};
             (localCur[0] || []).forEach(function (x) { localQMap[x.ItemUUID] = x; });
+            var localKAll = localCur[2] || [];
             var localKMap = {};
-            (localCur[2] || []).forEach(function (x) { localKMap[x.CardUUID] = x; });
+            var localActiveKByUrl = {};
+            var localActiveKByHash = {};
+            var localActiveKBySrcItem = {};
+            localKAll.forEach(function (x) {
+              localKMap[x.CardUUID] = x;
+              var isDel = x.IsDeleted === true || String(x.IsDeleted).toUpperCase() === 'TRUE';
+              if (!isDel) {
+                if (x.SourceItemUUID) localActiveKBySrcItem[String(x.SourceItemUUID)] = x;
+                if (x.SourceUrl) localActiveKByUrl[String(x.SourceUrl).toLowerCase().replace(/\/+$/, '')] = x;
+                var kh = computeContentHash120(x.RawSourcePreview || x.CoreSummary3Bullets || '');
+                if (kh) localActiveKByHash[kh] = x;
+              }
+            });
 
-            var newlyArrivedQ = qi.filter(function (srvItem) {
-              if (!srvItem || !srvItem.ItemUUID || isFacebookUiChromeJunk(srvItem.PostPreview || '')) return false;
+            var newlyArrivedQ = [];
+            var patchedCards = [];
+            var restoredLostCount = 0;
+
+            for (var i = 0; i < qi.length; i++) {
+              var srvItem = qi[i];
+              if (!srvItem || !srvItem.ItemUUID || isFacebookUiChromeJunk(srvItem.PostPreview || '')) continue;
+              var srvStatus = String(srvItem.ReviewStatus || 'PENDING').toUpperCase();
               var local = localQMap[srvItem.ItemUUID];
-              if (!local) return String(srvItem.ReviewStatus || 'PENDING').toUpperCase() === 'PENDING';
-              return false;
-            });
-            var newlyArrivedK = kc.filter(function (srvCard) {
-              if (!srvCard || !srvCard.CardUUID) return false;
-              return !localKMap[srvCard.CardUUID];
-            });
+
+              // Backfill ngay dang / anh Drive / ArchiveUrl cho the Tab 1 tuong ung neu dang thieu
+              var srvUrlKey = String(srvItem.PostUrl || '').toLowerCase().replace(/\/+$/, '');
+              var srvHashKey = computeContentHash120(cleanSocialPostText(srvItem.PostPreview || ''));
+              var matchCard = localActiveKBySrcItem[srvItem.ItemUUID] || (srvUrlKey && localActiveKByUrl[srvUrlKey]) || (srvHashKey && localActiveKByHash[srvHashKey]);
+              if (matchCard) {
+                var cardNeedsPatch = false;
+                if (!matchCard.PostPublishedAt && srvItem.PostPublishedAt) { matchCard.PostPublishedAt = srvItem.PostPublishedAt; cardNeedsPatch = true; }
+                if (!matchCard.ImageDriveUrlsJson && srvItem.ImageDriveUrlsJson) { matchCard.ImageDriveUrlsJson = srvItem.ImageDriveUrlsJson; cardNeedsPatch = true; }
+                if (!matchCard.ArchiveUrl && srvItem.ArchiveUrl) { matchCard.ArchiveUrl = srvItem.ArchiveUrl; cardNeedsPatch = true; }
+                if (!matchCard.FeedOrder && srvItem.FeedOrder) { matchCard.FeedOrder = Number(srvItem.FeedOrder || 0); cardNeedsPatch = true; }
+                if (cardNeedsPatch) patchedCards.push(matchCard);
+              }
+
+              if (!local) {
+                if (srvStatus === 'PENDING') {
+                  srvItem.QuarantineBin = normalizeQuarBin(srvItem.QuarantineBin);
+                  newlyArrivedQ.push(srvItem);
+                }
+              } else if (forceReconcile && srvStatus === 'PENDING') {
+                // Neu truoc do bai bi an o local (APPROVED + IsDeleted) nhung KHONG he co mat trong Tab 1 -> phuc hoi ngay!
+                var localDel = local.IsDeleted === true || String(local.IsDeleted).toUpperCase() === 'TRUE';
+                if (localDel && !matchCard && String(local.ReviewStatus || '').toUpperCase() !== 'DELETED') {
+                  var restored = Object.assign({}, srvItem, {
+                    QuarantineBin: normalizeQuarBin(srvItem.QuarantineBin),
+                    ReviewStatus: 'PENDING',
+                    IsDeleted: false
+                  });
+                  newlyArrivedQ.push(restored);
+                  restoredLostCount++;
+                } else if (!localDel) {
+                  var qDirty = false;
+                  var updQ = Object.assign({}, local);
+                  if (!updQ.PostPublishedAt && srvItem.PostPublishedAt) { updQ.PostPublishedAt = srvItem.PostPublishedAt; qDirty = true; }
+                  if (!updQ.ImageDriveUrlsJson && srvItem.ImageDriveUrlsJson) { updQ.ImageDriveUrlsJson = srvItem.ImageDriveUrlsJson; qDirty = true; }
+                  if (!updQ.ArchiveUrl && srvItem.ArchiveUrl) { updQ.ArchiveUrl = srvItem.ArchiveUrl; qDirty = true; }
+                  if (qDirty) newlyArrivedQ.push(updQ);
+                }
+              }
+            }
+
+            var newlyArrivedK = [];
+            for (var k = 0; k < kc.length; k++) {
+              var srvCard = kc[k];
+              if (!srvCard || !srvCard.CardUUID) continue;
+              if (!localKMap[srvCard.CardUUID]) {
+                newlyArrivedK.push(srvCard);
+              } else {
+                var locK = localKMap[srvCard.CardUUID];
+                var kDirty = false;
+                if (!locK.PostPublishedAt && srvCard.PostPublishedAt) { locK.PostPublishedAt = srvCard.PostPublishedAt; kDirty = true; }
+                if (!locK.ImageDriveUrlsJson && srvCard.ImageDriveUrlsJson) { locK.ImageDriveUrlsJson = srvCard.ImageDriveUrlsJson; kDirty = true; }
+                if (!locK.ArchiveUrl && srvCard.ArchiveUrl) { locK.ArchiveUrl = srvCard.ArchiveUrl; kDirty = true; }
+                if (kDirty) patchedCards.push(locK);
+              }
+            }
 
             var putTasks = [];
             if (wl.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('social_watchlist', wl));
             if (newlyArrivedQ.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('quarantine_items', newlyArrivedQ));
-            if (newlyArrivedK.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('knowledge_cards', newlyArrivedK));
+            var allKToPut = newlyArrivedK.concat(patchedCards);
+            if (allKToPut.length > 0) putTasks.push(MOD_02_STORAGE_ADAPTER.bulkPut('knowledge_cards', allKToPut));
 
             return Promise.all(putTasks).then(function () {
-              if (isSilentBackground && newlyArrivedQ.length === 0) {
-                return { total: 0, tab1: 0, binA: 0, binB: 0, silentNoChange: true };
+              if (isSilentBackground && !forceReconcile && newlyArrivedQ.length === 0 && patchedCards.length === 0) {
+                return { total: 0, tab1: 0, binA: 0, binB: 0, restoredLostCount: 0, silentNoChange: true };
               }
-              return runSmartReFilterPending();
+              return runSmartReFilterPending().then(function (fltRes) {
+                fltRes.restoredLostCount = restoredLostCount;
+                fltRes.patchedMeta = patchedCards.length;
+                return fltRes;
+              });
             });
           });
         }).then(function (flt) {
           state.autoSyncBusy = false;
           if (!isSilentBackground && btn) { btn.disabled = false; btn.textContent = 'Đồng Bộ Ngay'; }
+          if (forceReconcile && btnRec) { btnRec.disabled = false; btnRec.textContent = 'Đối Soát & Bù Bài Từ Sheets'; }
           if (flt && flt.silentNoChange) return reload().then(function () { return flt; });
-          if (flt && flt.total > 0) {
+          if (flt && (flt.total > 0 || flt.restoredLostCount > 0 || flt.patchedMeta > 0)) {
             MOD_01_CORE_UTILS.AppToast.show(
-              (isSilentBackground ? 'AUTO-SYNC: ' : 'Đồng bộ xong! ') +
-              'Đã nhận & lọc ' + flt.total + ' bài mới -> Tab 1: +' + flt.tab1 + ' Bài Hay | Ngăn A: ' + flt.binA + ' | Ngăn B: ' + flt.binB,
+              (forceReconcile ? 'ĐỐI SOÁT XONG! ' : (isSilentBackground ? 'AUTO-SYNC: ' : 'Đồng bộ xong! ')) +
+              'Nhận ' + Number(flt.total || 0) + ' bài -> Tab 1: +' + Number(flt.tab1 || 0) +
+              (flt.restoredLostCount ? (' | Khôi phục bài ẩn: +' + flt.restoredLostCount) : '') +
+              (flt.patchedMeta ? (' | Bù ngày/ảnh: ' + flt.patchedMeta) : '') +
+              ' | Ngăn A: ' + Number(flt.binA || 0) + ' | Ngăn B: ' + Number(flt.binB || 0),
               'ok'
             );
           } else if (!isSilentBackground) {
-            MOD_01_CORE_UTILS.AppToast.show('Đã đồng bộ xong! Hiện không có bài mới chờ lọc.', 'info');
+            MOD_01_CORE_UTILS.AppToast.show('Đã đối soát xong với Google Sheets — không có bài mới bị thiếu!', 'info');
           }
           MOD_04_TAB1_KNOWLEDGE.reload();
           MOD_01_CORE_UTILS.EventBus.emit('DB_CHANGED');
@@ -1648,6 +1931,7 @@
         }).catch(function (err) {
           state.autoSyncBusy = false;
           if (!isSilentBackground && btn) { btn.disabled = false; btn.textContent = 'Đồng Bộ Ngay'; }
+          if (forceReconcile && btnRec) { btnRec.disabled = false; btnRec.textContent = 'Đối Soát & Bù Bài Từ Sheets'; }
           if (!isSilentBackground) MOD_01_CORE_UTILS.AppToast.show('Lỗi đồng bộ Social: ' + err.message, 'err');
           return { error: err.message };
         });
@@ -1684,7 +1968,7 @@
         return state.quarantineAll.filter(function (q) {
           var st = String(q.ReviewStatus || 'PENDING').toUpperCase();
           if (st !== 'PENDING') return false;
-          if (binName && String(q.QuarantineBin || 'LEAD_MAGNET').toUpperCase() !== binName) return false;
+          if (binName && normalizeQuarBin(q.QuarantineBin) !== binName) return false;
           if (selSrc && !doesRecordBelongToSource(q, selSrc)) return false;
           if (state.searchQuery) {
             var hay = (String(q.SourceName || '') + ' ' + String(q.AuthorName || '') + ' ' + String(q.PostPreview || '') + ' ' + String(q.DetectedToolOrRepoNames || '')).toLowerCase();
@@ -1770,7 +2054,7 @@
           });
           state.socialCardsAll = (res[2] || []).filter(function (c) {
             var st = String(c.SourceType || '').toUpperCase();
-            return st.indexOf('SOCIAL_') === 0 || st.indexOf('FACEBOOK') !== -1 || st.indexOf('THREADS') !== -1;
+            return st.indexOf('SOCIAL_') === 0 || st.indexOf('FACEBOOK') !== -1 || st.indexOf('THREADS') !== -1 || st.indexOf('REDDIT') !== -1;
           }).sort(function (a, b) {
             return String(b.UpdatedAt || b.CreatedAt || '').localeCompare(String(a.UpdatedAt || a.CreatedAt || ''));
           });
@@ -1904,6 +2188,7 @@
 
         updateTab2StepLights(state.watchlist.length > 0, globalBinA + globalBinB);
         renderPlatformChips();
+        renderSyncAuditBanner();
 
         var setTxt = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = String(val); };
         setTxt('tab2StatSources', state.watchlist.length);
@@ -2140,6 +2425,16 @@
           return a.feedOrder - b.feedOrder;
         });
 
+        // Gan nhan tu khoa chu de (1 bai co the co nhieu KW) & ve Tag Cloud ben trai truoc khi loc theo Tag
+        unifiedList.forEach(function (en) { en._tags = extractPostTopicTags(getEntryRawText(en)); });
+        renderTagCloudPanel(unifiedList);
+        if (state.selectedTags.length > 0) {
+          unifiedList = unifiedList.filter(function (en) {
+            var tKeys = (en._tags || []).map(function (t) { return t.key; });
+            return state.selectedTags.some(function (sk) { return tKeys.indexOf(sk) !== -1; });
+          });
+        }
+
         // Cap nhat danh sach link GitHub tim thay trong view hien tai -> bat nut 1-Click gui sang Tab 3!
         var ghMetaList = extractAllGithubMetaFromEntries(unifiedList);
         state.currentGhUrls = ghMetaList.map(function (x) { return x.url; });
@@ -2170,6 +2465,7 @@
           });
         }
 
+        state._lastFilteredEntries = unifiedList.slice();
         var btnLinksOnly = document.getElementById('btnTab2LinksOnlyView');
         if (btnLinksOnly) btnLinksOnly.className = state.linksOnlyMode ? 'btn btn-primary' : 'btn';
 
@@ -2279,10 +2575,12 @@
 
               qHtml +=
                 '<div class="quar-card approved-card ' + (isBrandNew ? 'is-brand-new ' : '') + (isSeen ? 'is-seen-card' : '') + '" data-seen-id="' + esc(card.CardUUID) + '">' +
+                  renderPostTopKeywordStripHtml(entry._tags || []) +
                   '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
                     '<div>' +
                       (isBrandNew ? '<span class="badge-today-hot">★ NEW</span> ' : (isSeen ? '<span class="badge-seen-dim">✓ Đã xem</span> ' : '')) +
-                      (entry.feedOrder < 999 ? '<span class="badge" style="background:#0f172a;color:#fde68a;">#' + (entry.feedOrder < 10 ? '0' + entry.feedOrder : entry.feedOrder) + '</span> ' : '') +
+                      '<span class="badge" style="background:#0f172a;color:#fde68a;" title="Thứ tự thật trong danh sách hiện tại trên App">#' + (start + i + 1) + '/' + unifiedList.length + '</span> ' +
+                      (entry.feedOrder < 999 ? '<span class="badge" style="font-size:10px;opacity:0.78;" title="Số khung bài Tampermonkey đi qua trên tường FB (bao gồm cả bài trùng đã bỏ qua)">FB#' + entry.feedOrder + '</span> ' : '') +
                       '<span class="badge badge-green">ĐÃ VÀO TAB 1</span> ' +
                       '<span class="badge badge-blue">' + esc(card.CategoryCode || 'CAT_01') + '</span> ' +
                       '<strong>' + esc(cleanTitle) + '</strong>' +
@@ -2339,11 +2637,13 @@
 
               qHtml +=
                 '<div class="quar-card ' + (isBrandNewQ ? 'is-brand-new ' : '') + (isSel ? 'selected ' : '') + (isSeenQ ? 'is-seen-card' : '') + '" data-q-id="' + esc(it.ItemUUID) + '" data-seen-id="' + esc(it.ItemUUID) + '">' +
+                  renderPostTopKeywordStripHtml(entry._tags || []) +
                   '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
                     '<div>' +
                       (isBrandNewQ ? '<span class="badge-today-hot">★ NEW</span> ' : (isSeenQ ? '<span class="badge-seen-dim">✓ Đã xem</span> ' : '')) +
-                      (entry.feedOrder < 999 ? '<span class="badge" style="background:#0f172a;color:#fde68a;">#' + (entry.feedOrder < 10 ? '0' + entry.feedOrder : entry.feedOrder) + '</span> ' : '') +
-                      '<span class="badge ' + (it.QuarantineBin === 'LEAD_MAGNET' ? 'badge-blue' : 'badge-red') + '">' + (it.QuarantineBin === 'LEAD_MAGNET' ? 'CÓ CÔNG CỤ/REPO' : 'TIN RÁC') + '</span> ' +
+                      '<span class="badge" style="background:#0f172a;color:#fde68a;" title="Thứ tự thật trong danh sách hiện tại trên App">#' + (start + i + 1) + '/' + unifiedList.length + '</span> ' +
+                      (entry.feedOrder < 999 ? '<span class="badge" style="font-size:10px;opacity:0.78;" title="Số khung bài Tampermonkey đi qua trên tường FB (bao gồm cả bài trùng đã bỏ qua)">FB#' + entry.feedOrder + '</span> ' : '') +
+                      '<span class="badge ' + (normalizeQuarBin(it.QuarantineBin) === 'LEAD_MAGNET' ? 'badge-blue' : 'badge-red') + '">' + (it.QuarantineBin === 'LEAD_MAGNET' ? 'CÓ CÔNG CỤ/REPO' : 'TIN RÁC') + '</span> ' +
                       '<strong>' + esc(it.SourceName || 'Social') + '</strong>' +
                       ' <span class="muted">— ' + esc(cleanAuthorDisplay(it.AuthorName || '')) + '</span>' +
                     '</div>' +
@@ -2376,12 +2676,22 @@
           qBox.innerHTML = qHtml;
         }
 
+        var kwCardBtns = qBox.querySelectorAll('[data-t2-tag-click]');
+        for (var kwI = 0; kwI < kwCardBtns.length; kwI++) {
+          kwCardBtns[kwI].onclick = function (ev) {
+            ev.stopPropagation();
+            var k = this.getAttribute('data-t2-tag-click');
+            state.selectedTags = (state.selectedTags.length === 1 && state.selectedTags[0] === k) ? [] : [k];
+            state.page = 1;
+            render();
+          };
+        }
         var hdApprBtns = qBox.querySelectorAll('[data-hard-del-appr]');
         for (var hd = 0; hd < hdApprBtns.length; hd++) {
           hdApprBtns[hd].onclick = function (ev) {
             ev.stopPropagation();
             var idx = Number(this.getAttribute('data-hard-del-appr'));
-            var ent = pageEntries[idx];
+            var ent = pageItems[idx];
             if (ent && ent.kind === 'APPROVED' && ent.data) hardDeleteApprovedSocialCard(ent.data);
           };
         }
@@ -2656,8 +2966,8 @@
       function normalizeRedditPostToQuarantine(p, topicLabel) {
         var now = MOD_01_CORE_UTILS.nowIso();
         var content = String(p.content || (p.title || ''));
-        var dec = classifyPostTier1(content, 'REDDIT');
-        var bin = (dec.bucket === 'APPROVE_CANDIDATE' || dec.bucket === 'LEAD_MAGNET' || dec.hasLinkOrTool || Number(p.score || 0) >= 20) ? 'BIN_A_TOOL_CANDIDATE' : 'BIN_B_JUNK';
+        var dec = classifyPostTier1({ content: content, platform: 'REDDIT' });
+        var bin = (dec.route === 'KNOWLEDGE_CARD' || dec.route === 'LEAD_MAGNET' || Boolean(dec.detectedTools) || Number(p.score || 0) >= 20) ? 'LEAD_MAGNET' : 'PURE_SPAM';
         return {
           ItemUUID: 'rd_' + String(p.id || MOD_01_CORE_UTILS.generateUUID()),
           QuarantineBin: bin,
@@ -2988,6 +3298,58 @@
         document.getElementById('btnBinA').onclick = function () { state.activeBin = 'LEAD_MAGNET'; state.page = 1; render(); };
         document.getElementById('btnBinB').onclick = function () { state.activeBin = 'PURE_SPAM'; state.page = 1; render(); };
         document.getElementById('btnTab2ShowAllSources').onclick = function () { state.selectedSourceUuid = 'ALL'; state.page = 1; render(); };
+        var bClrTag = document.getElementById('btnTab2ClearTags');
+        if (bClrTag) bClrTag.onclick = function () { state.selectedTags = []; state.page = 1; render(); };
+        var bPreVibe = document.getElementById('btnTab2TagPresetVibe');
+        if (bPreVibe) {
+          bPreVibe.onclick = function () {
+            state.selectedTags = VIBE_CODE_PRESET_KEYS.slice();
+            state.page = 1;
+            render();
+            MOD_01_CORE_UTILS.AppToast.show('🔥 Đã lọc toàn bộ bài thuộc Nhóm VIBE CODE (' + (state._lastFilteredEntries ? state._lastFilteredEntries.length : 0) + ' bài)! Bấm "Xuất All (.MD)" hoặc "Viết Full Quy Trình" ngay bên dưới.', 'ok');
+          };
+        }
+        var bExpMd = document.getElementById('btnTab2ExportFilteredMd');
+        if (bExpMd) {
+          bExpMd.onclick = function () {
+            var list = state._lastFilteredEntries || state._lastRenderedEntries || [];
+            if (list.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Không có bài viết nào để xuất!', 'warn');
+            var lbl = getCurrentActiveTagLabels();
+            var md = buildConsolidatedMarkdownFromEntries(list, lbl);
+            var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'VAM_SOCIAL_' + lbl.replace(/[^0-9A-Za-z_\-]/g, '_').substring(0, 40) + '_' + list.length + 'bai_' + MOD_01_CORE_UTILS.nowIso().slice(0, 10) + '.md';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            MOD_01_CORE_UTILS.AppToast.show('✓ Đã xuất ' + list.length + ' bài viết (' + Math.round(md.length / 1024) + ' KB) ra 1 file .MD sạch để tái sử dụng!', 'ok');
+          };
+        }
+        var bCpMd = document.getElementById('btnTab2CopyFilteredMd');
+        if (bCpMd) {
+          bCpMd.onclick = function () {
+            var list = state._lastFilteredEntries || state._lastRenderedEntries || [];
+            if (list.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Không có bài viết nào để Copy!', 'warn');
+            var md = buildConsolidatedMarkdownFromEntries(list, getCurrentActiveTagLabels());
+            MOD_01_CORE_UTILS.copyPlainText(md, '✓ Đã Copy trọn bộ ' + list.length + ' bài viết (' + Math.round(md.length / 1024) + ' KB) — sẵn sàng dán vào Gemini Pro / NotebookLM!');
+          };
+        }
+        var bSendPb = document.getElementById('btnTab2SendBatchToPlaybook');
+        if (bSendPb) {
+          bSendPb.onclick = function () {
+            var list = state._lastFilteredEntries || state._lastRenderedEntries || [];
+            if (list.length === 0) return MOD_01_CORE_UTILS.AppToast.show('Không có bài nào trong bộ lọc hiện tại!', 'warn');
+            var cleanBatch = list.map(function (en, i) {
+              var raw = en.kind === 'APPROVED' ? cleanSocialPostText(en.data.RawSourcePreview || en.data.CoreSummary3Bullets || '') : cleanSocialPostText(en.data.PostPreview || '');
+              var ttl = en.kind === 'APPROVED' ? pickCleanTitle(en.data.ConceptTitle, raw, 'Bài #' + (i + 1)) : pickCleanTitle('', raw, 'Bài #' + (i + 1));
+              return { refId: en.kind === 'APPROVED' ? en.data.CardUUID : en.data.ItemUUID, title: ttl, text: raw, tags: (en._tags || []).map(function (t) { return t.label; }) };
+            });
+            if (typeof MOD_16_SUPER_BRAIN !== 'undefined' && MOD_16_SUPER_BRAIN.receiveBatchForFullPlaybook) {
+              MOD_16_SUPER_BRAIN.receiveBatchForFullPlaybook(cleanBatch, getCurrentActiveTagLabels());
+            }
+          };
+        }
         document.getElementById('btnSocialAutoSyncToggle').onclick = function () {
           state.autoSyncEnabled = !state.autoSyncEnabled;
           MOD_01_CORE_UTILS.safeStorage.set(MOD_00_CONFIG.STORAGE_KEYS.SOCIAL_AUTO_SYNC, state.autoSyncEnabled ? 'true' : 'false');
@@ -3056,8 +3418,14 @@
 
         /* DONG BO NGAY (MANUAL TRIGGER) */
         document.getElementById('btnSocialPullGas').onclick = function () {
-          pullAndAutoFilterFromSheets(false);
+          pullAndAutoFilterFromSheets(false, false);
         };
+        var btnRec = document.getElementById('btnTab2ReconcileSheets');
+        if (btnRec) {
+          btnRec.onclick = function () {
+            pullAndAutoFilterFromSheets(false, true);
+          };
+        }
       }
 
       return {
@@ -3083,7 +3451,10 @@
         splitPostBodyAndComments: splitPostBodyAndComments,
         detectPlatformFromUrl: detectPlatformFromUrl,
         cleanAndFilterSingleCommentLine: cleanAndFilterSingleCommentLine,
-        formatViDateTime: formatViDateTime
+        formatViDateTime: formatViDateTime,
+        normalizeQuarBin: normalizeQuarBin,
+        extractPostTopicTags: extractPostTopicTags,
+        TOPIC_TAG_DEFS: TOPIC_TAG_DEFS
       };
     })();
     /* === MODULE MOD_05_TAB2_SOCIAL_QUARANTINE END === */

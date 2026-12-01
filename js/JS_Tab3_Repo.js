@@ -1183,6 +1183,7 @@
 
       /* 4) THANG DO "DO DE CHO NGUOI KHONG BIET CODE" (1 DEN 5 SAO) */
       function evaluateNonTechEaseStars(repoRecord, plat) {
+        plat = plat || detectRepoPlatforms(repoRecord || {});
         var stars = 3;
         var note = 'Cài nhẹ trên Windows hoặc mở Cloud nhanh';
         if (plat.hasHtmlOnly || plat.primaryRuntime === 'DOCS') {
@@ -1207,6 +1208,7 @@
 
       /* 5) UOC LUONG DUNG LUONG O CUNG & RAM CHIEM DUNG (DOI CHIEU DXDIAG RAM THAT) */
       function estimateDiskAndRamUsage(repoRecord, plat) {
+        plat = plat || detectRepoPlatforms(repoRecord || {});
         var dx = state.dxdiag || loadSavedDxDiag();
         var pcRamGb = (dx && dx.ramGb > 0) ? dx.ramGb : 12;
         var hay = (String(repoRecord.RepoFullName || '') + ' ' + String(repoRecord.ReadmePreview || '').substring(0, 3000)).toLowerCase();
