@@ -4,7 +4,7 @@
      * ========================================================================= */
     var MOD_00_CONFIG = {
       PROJECT_CODE: 'VAM_STUDIO_V1',
-      BUILD_ID: 'VAM_v4.9.1_LOCAL_SUB_ENGINE',
+      BUILD_ID: 'VAM_v5.4.0_FINAL_FULL_DEPLOY',
       SCHEMA_VERSION: 1,
       IDB_NAME: 'VAM_Studio_IDB_V1',
       IDB_VERSION: 6,

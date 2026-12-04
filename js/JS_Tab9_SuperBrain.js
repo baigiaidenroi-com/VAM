@@ -55,7 +55,10 @@
         fullPlaybookData: null,
         pendingBatchForPlaybook: null,
         pendingBatchLabel: '',
-        isBuildingPlaybook: false
+        isBuildingPlaybook: false,
+        onlyAiPureFilter: false,
+        onlyVibeCoreFilter: false,
+        onlyVideo3MinFilter: false
       };
 
       function shortHash4(str) {
@@ -446,6 +449,10 @@
 
       function openSourceCitationModal(sourceCode, fallbackAtom) {
         var src = state.sourceMapByCode[sourceCode] || (fallbackAtom && state.sourceMapByRef[fallbackAtom.SourceRefId]);
+        if (!src && typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined' && MOD_22_CROSSTAB_BRIDGE.getImportedMdDocByCode) {
+          var mdDoc = MOD_22_CROSSTAB_BRIDGE.getImportedMdDocByCode(sourceCode);
+          if (mdDoc) src = { sourceCode: mdDoc.sourceCode, sourceKind: 'MARKDOWN_DOC', title: mdDoc.title, sourceName: 'Import Markdown (.MD)', publishedAt: mdDoc.importedAt, rawText: mdDoc.rawText, url: '' };
+        }
         var esc = MOD_01_CORE_UTILS.escapeHtmlSafe;
         if (!src) {
           return MOD_01_CORE_UTILS.AppModal.open({
@@ -922,13 +929,16 @@
         }
 
         if (!cfg || cfg.incUx !== false) {
-          out.push(
-            '',
-            '4. BỘ LUẬT UX/UI NON-TECH BẮT BUỘC (PC & MOBILE 0 MẤT CẠNH):',
-            '- Tối đa 1 Nút Chính nổi bật trên mỗi màn hình; nút phụ gom vào menu ⋯; bộ lọc nâng cao gấp gọn trong ngăn kéo "Bộ lọc ▾".',
-            '- Chữ nội dung màu đen than (#0f172a) trên nền sáng, tối giản badge, phân trang cứng 20 mục/trang, tải lười ảnh chống lag RAM.',
-            '- Mobile Responsive (<768px): viewport-fit=cover, Bottom Navigation 5 nút chuẩn 100dvh, danh sách 1 cột 100%, min-width: 0 chống tràn ngang, ô nhập 16px chống zoom.'
-          );
+          if (typeof MOD_21_VIBE_WORKBENCH !== 'undefined' && MOD_21_VIBE_WORKBENCH.buildUiUxAndMobileGuardrailsText) {
+            out.push('', '4. ' + MOD_21_VIBE_WORKBENCH.buildUiUxAndMobileGuardrailsText(true));
+          } else {
+            out.push(
+              '',
+              '4. BỘ LUẬT UX/UI NON-TECH BẮT BUỘC (PC & MOBILE 0 MẤT CẠNH):',
+              '- Tối đa 1 Nút Chính nổi bật trên mỗi màn hình; nút phụ gom vào menu ⋯; bộ lọc nâng cao gấp gọn trong ngăn kéo.',
+              '- Mobile Responsive (<768px): viewport-fit=cover, 100dvh, min-width: 0 chống tràn ngang, ô nhập 16px.'
+            );
+          }
         }
 
         if (state.bridgeSources && state.bridgeSources.length > 0) {
@@ -1317,7 +1327,7 @@
       /* Bien moi ma [FB-xxxx] / [VD-xxxx] / [GH-xxxx] trong cau tra loi AI thanh nut bam mo nguon goc 1-Click! */
       function renderCitedAnswerHtml(rawText) {
         var safe = MOD_01_CORE_UTILS.escapeHtmlSafe(String(rawText || ''));
-        return safe.replace(/\[((?:FB|RD|VD|GH|AP|BK|VS|EX)-[A-Z0-9]{3,8})\]/gi, function (full, code) {
+        return safe.replace(/\[((?:FB|RD|VD|GH|AP|BK|VS|EX|ME|MD)-[A-Z0-9]{3,8})\]/gi, function (full, code) {
           var up = String(code || '').toUpperCase();
           return '<button type="button" class="t9-cite-chip" data-t9-rag-cite="' + up + '" title="Bấm mở chính xác nguồn gốc [' + up + ']">[' + up + '] ↗</button>';
         });
@@ -2327,9 +2337,9 @@
 
       function switchBrainMode(modeKey) {
         state.activeMode = modeKey || 'atoms';
-        var modes = ['atoms', 'sop', 'prompt', 'ailab', 'export', 'lessons'];
-        var mapEl = { atoms: 'tab9PaneAtoms', sop: 'tab9PaneSop', prompt: 'tab9PanePrompt', ailab: 'tab9PaneAiLab', export: 'tab9PaneExport', lessons: 'tab9PaneLessons' };
-        var mapBtn = { atoms: 'btnTab9ModeAtoms', sop: 'btnTab9ModeSop', prompt: 'btnTab9ModePrompt', ailab: 'btnTab9ModeAiLab', export: 'btnTab9ModeExport', lessons: 'btnTab9ModeLessons' };
+        var modes = ['atoms', 'sop', 'prompt', 'ailab', 'export', 'lessons', 'brainpro', 'workbench', 'crossbridge', 'prodsuite'];
+        var mapEl = { atoms: 'tab9PaneAtoms', sop: 'tab9PaneSop', prompt: 'tab9PanePrompt', ailab: 'tab9PaneAiLab', export: 'tab9PaneExport', lessons: 'tab9PaneLessons', brainpro: 'tab9PaneBrainPro', workbench: 'tab9PaneWorkbench', crossbridge: 'tab9PaneCrossBridge', prodsuite: 'tab9PaneProdSuite' };
+        var mapBtn = { atoms: 'btnTab9ModeAtoms', sop: 'btnTab9ModeSop', prompt: 'btnTab9ModePrompt', ailab: 'btnTab9ModeAiLab', export: 'btnTab9ModeExport', lessons: 'btnTab9ModeLessons', brainpro: 'btnTab9ModeBrainPro', workbench: 'btnTab9ModeWorkbench', crossbridge: 'btnTab9ModeCrossBridge', prodsuite: 'btnTab9ModeProdSuite' };
         modes.forEach(function (m) {
           var p = document.getElementById(mapEl[m]);
           var b = document.getElementById(mapBtn[m]);
@@ -2339,6 +2349,10 @@
         if (state.activeMode === 'sop') { if (state.sopSubView === '7stages') renderSopPane(); else renderFullPlaybookPane(); }
         if (state.activeMode === 'ailab') renderAiLabSidePanels();
         if (state.activeMode === 'lessons') renderLessonsHubPane();
+        if (state.activeMode === 'brainpro' && typeof MOD_20_BRAIN_PRO !== 'undefined') MOD_20_BRAIN_PRO.render();
+        if (state.activeMode === 'workbench' && typeof MOD_21_VIBE_WORKBENCH !== 'undefined') MOD_21_VIBE_WORKBENCH.render();
+        if (state.activeMode === 'crossbridge' && typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined') MOD_22_CROSSTAB_BRIDGE.refreshAndRender();
+        if (state.activeMode === 'prodsuite' && typeof MOD_24_PROD_SUITE !== 'undefined') MOD_24_PROD_SUITE.render();
         if (state.activeMode === 'export') {
           var sqlEl = document.getElementById('tab9NeonBrainSqlBox');
           if (sqlEl && !sqlEl.textContent) sqlEl.textContent = buildNeonSuperBrainPgvectorSql();
@@ -2410,6 +2424,7 @@
         }
         if (state.activeMode === 'sop') { if (state.sopSubView === '7stages') renderSopPane(); else renderFullPlaybookPane(); }
         renderLessonsHubPane();
+        if (typeof MOD_20_BRAIN_PRO !== 'undefined' && MOD_20_BRAIN_PRO.render) MOD_20_BRAIN_PRO.render();
 
         var navB = document.getElementById('tab9NewAtomsBadge');
         if (navB) {
@@ -2431,10 +2446,22 @@
           }
         }
 
+        var activeWs = (typeof MOD_24_PROD_SUITE !== 'undefined' && MOD_24_PROD_SUITE.getActiveWorkspaceId) ? MOD_24_PROD_SUITE.getActiveWorkspaceId() : 'ws_it_mmo_default';
         var filtered = state.allAtoms.filter(function (a) {
+          var aWs = a.WorkspaceId || 'ws_it_mmo_default';
+          if (aWs !== activeWs) return false;
           if (state.activePillar !== 'ALL' && a.PillarCode !== state.activePillar) return false;
           if (state.activeType !== 'ALL' && a.AtomType !== state.activeType) return false;
           if (state.activeSrcKind !== 'ALL' && a.SourceType !== state.activeSrcKind) return false;
+          if (state.onlyAiPureFilter && !(a.DistilledBy === 'GEMINI_AI' || a.DistilledBy === 'EXPERT_SURGERY' || a.DistilledBy === 'VIDEO_3MIN_STUDIO' || a.DistilledBy === 'PERSONAL_WAR_STORY')) return false;
+          if (state.onlyVibeCoreFilter && typeof MOD_20_BRAIN_PRO !== 'undefined') {
+            var tc = a.TopicClass || MOD_20_BRAIN_PRO.classifyTopicGatekeeper(a.AtomTitle, a.AtomTakeaway, a.Tags, a.SourceType);
+            if (tc !== 'VIBE_CORE') return false;
+          }
+          if (state.onlyVideo3MinFilter) {
+            var isVid3 = (a.DistilledBy === 'VIDEO_3MIN_STUDIO' || String(a.Tags || '').indexOf('VIDEO_3MIN') !== -1 || String(a.SourceTitle || '').indexOf('[Video 3p]') !== -1);
+            if (!isVid3) return false;
+          }
           if (state.searchQuery) {
             var hay = (String(a.AtomTitle || '') + ' ' + String(a.AtomTakeaway || '') + ' ' + String(a.SourceCode || '') + ' ' + String(a.SourceTitle || '') + ' ' + String(a.Tags || '')).toLowerCase();
             if (hay.indexOf(state.searchQuery) === -1) return false;
@@ -2469,10 +2496,12 @@
                 '<button type="button" class="t9-cite-chip" data-t9-cite="' + esc(a.SourceCode) + '" data-t9-atom="' + esc(a.AtomUUID) + '" title="Bấm mở chính xác nguồn gốc &amp; ảnh gốc">[' + esc(a.SourceCode) + '] ↗</button>' +
                 '<span class="badge ' + tMeta.cls + '">' + esc(tMeta.label) + '</span>' +
                 '<span class="badge">' + esc(pilObj.label) + '</span>' +
-                (a.DistilledBy === 'GEMINI_AI' ? '<span class="badge badge-green">AI Chưng Cất</span>' : '<span class="badge">Auto 0đ</span>') +
-                (a.BattleTested ? '<span class="badge badge-amber">★ Đã Test Thực Chiến</span>' : '') +
+                ((a.DistilledBy === 'GEMINI_AI' || a.DistilledBy === 'EXPERT_SURGERY' || a.DistilledBy === 'VIDEO_3MIN_STUDIO' || a.DistilledBy === 'PERSONAL_WAR_STORY') ? '<span class="badge badge-green">AI Tinh Khiết</span>' : '<span class="badge">Auto 0đ</span>') +
+                (typeof MOD_20_BRAIN_PRO !== 'undefined' ? ('<span class="badge badge-blue">Thực chiến: ' + MOD_20_BRAIN_PRO.computeActionabilityScore(a) + '/10</span>' + ((a.TopicClass || MOD_20_BRAIN_PRO.classifyTopicGatekeeper(a.AtomTitle, a.AtomTakeaway, a.Tags, a.SourceType)) === 'SIDE_TECH' ? '<span class="badge" style="opacity:0.7;">SIDE_TECH</span>' : '') + (MOD_20_BRAIN_PRO.computeFreshnessInfo(a.PublishedAt).isStale ? '<span class="badge badge-amber">' + esc(MOD_20_BRAIN_PRO.computeFreshnessInfo(a.PublishedAt).label) + '</span>' : '')) : '') +
+                (a.BattleTested ? '<span class="badge badge-amber">Đã Test Thực Chiến</span>' : '') +
               '</div>' +
               '<div style="display:flex;gap:4px;">' +
+                '<button type="button" class="btn" data-vam-slide-atom="' + esc(a.AtomUUID) + '" style="padding:2px 7px;font-size:11px;border-color:#2563eb;color:#1d4ed8;">Đọc nhanh</button>' +
                 '<button type="button" class="btn" data-t9-star="' + esc(a.AtomUUID) + '" style="padding:2px 7px;font-size:11px;" title="Đánh dấu đã test chạy ngon (ưu tiên cao nhất khi tạo Quy Trình)">' + (a.BattleTested ? '★ Bỏ Sao' : '☆ Đã Test') + '</button>' +
                 '<button type="button" class="btn" data-t9-del="' + esc(a.AtomUUID) + '" style="padding:2px 7px;font-size:11px;color:var(--red);">Xóa</button>' +
               '</div>' +
@@ -2526,6 +2555,12 @@
         if (selType) selType.onchange = function () { state.activeType = this.value; state.page = 1; render(); };
         var selSrc = document.getElementById('tab9SrcKindFilterSel');
         if (selSrc) selSrc.onchange = function () { state.activeSrcKind = this.value; state.page = 1; render(); };
+        var chkAiP = document.getElementById('chkTab9OnlyAiPure');
+        if (chkAiP) chkAiP.onchange = function () { state.onlyAiPureFilter = Boolean(this.checked); state.page = 1; render(); };
+        var chkVc = document.getElementById('chkTab9OnlyVibeCore');
+        if (chkVc) chkVc.onchange = function () { state.onlyVibeCoreFilter = Boolean(this.checked); state.page = 1; render(); };
+        var chkV3 = document.getElementById('chkTab9OnlyVid3Min');
+        if (chkV3) chkV3.onchange = function () { state.onlyVideo3MinFilter = Boolean(this.checked); state.page = 1; render(); };
         var inpQ = document.getElementById('tab9SearchInput');
         if (inpQ) inpQ.oninput = function () { setSearch(this.value); };
         var bPrev = document.getElementById('btnTab9Prev');
@@ -2534,7 +2569,7 @@
         if (bNext) bNext.onclick = function () { state.page++; render(); };
 
         // Bind 3 Subtabs + SOP Builder + Red Diff + Pre-Build Super Prompt + AI IDE Exports
-        ['btnTab9ModeAtoms', 'btnTab9ModeSop', 'btnTab9ModePrompt', 'btnTab9ModeAiLab', 'btnTab9ModeExport', 'btnTab9ModeLessons'].forEach(function (bid) {
+        ['btnTab9ModeAtoms', 'btnTab9ModeSop', 'btnTab9ModePrompt', 'btnTab9ModeAiLab', 'btnTab9ModeExport', 'btnTab9ModeLessons', 'btnTab9ModeBrainPro', 'btnTab9ModeWorkbench', 'btnTab9ModeCrossBridge', 'btnTab9ModeProdSuite'].forEach(function (bid) {
           var el = document.getElementById(bid);
           if (el) el.onclick = function () { switchBrainMode(this.getAttribute('data-t9-mode')); };
         });
@@ -2799,7 +2834,15 @@
         switchBrainMode: switchBrainMode,
         receiveBatchForFullPlaybook: receiveBatchForFullPlaybook,
         getDefaultStarterFullPlaybook: getDefaultStarterFullPlaybook,
-        buildFullPlaybookMarkdown: buildFullPlaybookMarkdown
+        buildFullPlaybookMarkdown: buildFullPlaybookMarkdown,
+        getBrainStateSnapshot: function () {
+          return {
+            allAtoms: state.allAtoms || [],
+            sourceCatalog: state.sourceCatalog || [],
+            sourceMapByRef: state.sourceMapByRef || {},
+            sourceMapByCode: state.sourceMapByCode || {}
+          };
+        }
       };
     })();
     /* === MODULE MOD_16_SUPER_BRAIN END === */

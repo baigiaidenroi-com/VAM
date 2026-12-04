@@ -879,6 +879,24 @@
             '<button type="button" class="btn btn-primary" id="btnT8sGoRebuildPlaybook" style="padding:8px 12px;font-weight:700;">3. Mở Super Brain -&gt; Tạo Quy Trình Mới</button>' +
           '</div>' +
 
+          (function () {
+            if (typeof MOD_22_CROSSTAB_BRIDGE === 'undefined' || !MOD_22_CROSSTAB_BRIDGE.extractResourcesFromVideoDeepDive) return '';
+            var ext = MOD_22_CROSSTAB_BRIDGE.extractResourcesFromVideoDeepDive(active, subEntry ? subEntry.rawText : '');
+            if (ext.githubRepos.length === 0 && ext.webApps.length === 0 && ext.toolMentions.length === 0) return '';
+            return '<div style="margin-bottom:10px;padding:9px 11px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">' +
+                '<strong style="font-size:12.5px;color:#065f46;">Đồ Nghề &amp; Tài Nguyên Bóc Tự Động Từ Video (' + ext.githubRepos.length + ' Repo | ' + ext.webApps.length + ' Web App)</strong>' +
+                '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                  (ext.githubRepos.length > 0 ? '<button type="button" class="btn btn-green" id="btnT8sPushExtRepos" style="padding:3px 9px;font-size:11.5px;font-weight:700;">Đẩy ' + ext.githubRepos.length + ' Repo -&gt; Tab 3</button>' : '') +
+                  (ext.webApps.length > 0 ? '<button type="button" class="btn btn-primary" id="btnT8sPushExtApps" style="padding:3px 9px;font-size:11.5px;font-weight:700;">Đẩy ' + ext.webApps.length + ' App -&gt; Tab 7</button>' : '') +
+                '</div>' +
+              '</div>' +
+              (ext.toolMentions.length > 0 ? ('<div style="font-size:11.5px;margin-bottom:4px;"><strong>Công cụ nhắc tới:</strong> ' + ext.toolMentions.map(function (t) { return '<span class="badge badge-blue">' + esc(t) + '</span>'; }).join(' ') + '</div>') : '') +
+              (ext.githubRepos.length > 0 ? ('<div style="font-size:11.5px;margin-bottom:3px;"><strong>GitHub Repo:</strong> ' + ext.githubRepos.slice(0, 8).map(function (k) { return '<code>' + esc(k) + '</code>'; }).join(', ') + '</div>') : '') +
+              (ext.webApps.length > 0 ? ('<div style="font-size:11.5px;"><strong>Web App / Tool:</strong> ' + ext.webApps.slice(0, 8).map(function (w) { return '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.name) + '</a>'; }).join(', ') + '</div>') : '') +
+            '</div>';
+          })() +
+
           '<details style="margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:7px;"' + (blocksCount === 0 && !active.DeepDive3MinMd ? ' open' : '') + '>' +
             '<summary style="cursor:pointer;font-weight:700;font-size:12px;color:var(--primary);">Nạp / Dán Phụ Đề Thủ Công (.SRT / .VTT / .TXT / .MD) — Tự băm chuẩn từng 3 phút</summary>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:7px 0;">' +
@@ -925,6 +943,20 @@
               state.isBusy = false;
               render();
             });
+          };
+        }
+        var bPushRep = document.getElementById('btnT8sPushExtRepos');
+        if (bPushRep) {
+          bPushRep.onclick = function () {
+            var ext = MOD_22_CROSSTAB_BRIDGE.extractResourcesFromVideoDeepDive(active, subEntry ? subEntry.rawText : '');
+            MOD_22_CROSSTAB_BRIDGE.pushExtractedVideoReposToTab3(active, ext.githubRepos);
+          };
+        }
+        var bPushApp = document.getElementById('btnT8sPushExtApps');
+        if (bPushApp) {
+          bPushApp.onclick = function () {
+            var ext = MOD_22_CROSSTAB_BRIDGE.extractResourcesFromVideoDeepDive(active, subEntry ? subEntry.rawText : '');
+            MOD_22_CROSSTAB_BRIDGE.pushExtractedVideoAppsToTab7(active, ext.webApps);
           };
         }
         var bGoSb = document.getElementById('btnT8sGoRebuildPlaybook');

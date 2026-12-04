@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V4.9.0 Video Deep-Dive 3-Min Studio)</title>
+  <title>VAM STUDIO — Vibe Agent &amp; MMO Studio (V5.4.0 FINAL FULL 5 PHASES)</title>
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -29,6 +29,12 @@
           <span class="vam-sb-text">VAM STUDIO</span>
         </div>
         <button type="button" class="vam-sb-collapse-btn" id="btnVamSidebarCollapse" title="Thu gọn / Mở rộng thanh bên">⇔</button>
+      </div>
+
+      <div class="vam-focus-bar" title="Chuyển nhanh 3 chế độ Tập Trung Theo Mục Tiêu">
+        <button type="button" class="vam-focus-pill active" data-vam-focus-mode="all">Toàn Bộ</button>
+        <button type="button" class="vam-focus-pill" data-vam-focus-mode="harvest">Thu Hoạch</button>
+        <button type="button" class="vam-focus-pill" data-vam-focus-mode="vibecode">Vibe Code</button>
       </div>
 
       <nav class="vam-sb-nav" role="tablist">
@@ -77,6 +83,11 @@
         </button>
       </nav>
 
+      <div class="vam-status-lights-strip" id="vamThreeLightsBar">
+        <span class="vam-st-item" title="Đèn 1: Local Sub Engine"><span class="vam-st-dot" id="vamLightLocal"></span>Local</span>
+        <span class="vam-st-item" title="Đèn 2: Dàn Key Gemini"><span class="vam-st-dot" id="vamLightKeys"></span>Keys</span>
+        <span class="vam-st-item" title="Đèn 3: Cloud GAS/Sheets"><span class="vam-st-dot" id="vamLightGas"></span>Cloud</span>
+      </div>
       <div class="vam-sb-footer">
         <button type="button" class="vam-sb-foot-btn" id="btnToggleDrawer" title="Mở Phòng Máy (API Keys, GAS Sync, Smoke Test)">⚙️ <span class="vam-sb-text">Phòng Máy</span></button>
         <button type="button" class="vam-sb-foot-btn" id="btnSideQuickSync" title="Đồng bộ nhanh 2 chiều với Google Sheets">🔄 <span class="vam-sb-text">Đồng Bộ</span></button>
@@ -92,14 +103,15 @@
         <div class="vam-top-title-wrap">
           <span class="vam-mobile-brand">⚡ VAM</span>
           <h1 id="vamTopPageTitle" class="vam-top-page-title">Học Tập &amp; Hành Động</h1>
-          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v4.9.1_LOCAL_SUB_ENGINE</span>
+          <span class="build-pill" id="uiBuildId" style="display:none;">VAM_v5.4.0_FINAL_FULL_DEPLOY</span>
           <select id="workspaceSelect" class="ws-select" aria-label="Không gian làm việc">
             <option value="ws_it_mmo_default">Kho: IT &amp; MMO Chính</option>
           </select>
         </div>
 
         <div class="vam-omnibox-wrap">
-          <input id="globalSearchInput" type="search" class="search-input" placeholder="Tìm hoặc dán link bất kỳ (GitHub, YT, Drive, App...) — Ctrl+K">
+          <input id="globalSearchInput" type="search" class="search-input" placeholder="Tìm toàn cục phân nhóm (Ctrl+K) hoặc dán link bất kỳ...">
+          <div id="vamGlobalSearchPopover" class="vam-gsp-pop"></div>
         </div>
 
         <div class="vam-top-right">
@@ -109,7 +121,7 @@
 
           <!-- MENU TRÀN GON SACH (CHUA CAC NUT HE THONG PHU -> KHONG LAM ROI THANH DINH!) -->
           <div id="vamTopOverflowPop" class="vam-overflow-pop">
-            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V4.9.1 SUB AUTO)</div>
+            <div style="font-size:10.5px;font-weight:800;color:var(--text-sub);padding:2px 6px;">HỆ THỐNG (V5.4.0 FINAL)</div>
             <button type="button" class="btn" id="btnTopRadar">📡 Mở Social Radar (Tab 2)</button>
             <button type="button" class="btn" id="btnOpenLog">📋 LOG (Hộp Đen) <span class="badge" id="badgeLogErrors" style="margin-left:auto;">0</span></button>
             <button type="button" class="btn" id="btnExport8in1">📦 Export 8-in-1 (Hồ Sơ)</button>
@@ -451,8 +463,46 @@
   </section>
 
 <main class="main-wrap">
-    <!-- TRANG CHU HOM NAY (TODAY DASHBOARD + 1-CLICK MORNING SYNC + UNIVERSAL URL ROUTER) -->
+    <div id="vamLocalPortWarnBanner" class="vam-sys-banner warn-red">
+      <span id="vamLocalPortWarnText">Cảnh báo phiên bản Local Server...</span>
+      <button type="button" class="btn" id="btnCloseLocalPortWarn" style="padding:3px 9px;font-size:11.5px;">Đã hiểu</button>
+    </div>
+    <div id="vamBackupReminderBanner" class="vam-sys-banner warn-amber">
+      <span id="vamBackupReminderText">Nhắc sao lưu dữ liệu an toàn...</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-green" id="btnBackupRemNow" style="padding:4px 10px;font-size:11.5px;font-weight:800;">Tải Backup JSON Ngay</button>
+        <button type="button" class="btn" id="btnBackupRemSnooze" style="padding:4px 9px;font-size:11px;">Nhắc sau 3 ngày</button>
+      </div>
+    </div>
+
     <section id="tabHome" class="tab-panel">
+      <div class="vam-home-cmd3-grid" id="vamHomeCmd3Board">
+        <div class="vam-home-cmd3-card">
+          <div class="muted" style="font-size:11px;font-weight:800;text-transform:uppercase;">Việc 1: Nội Dung Mới (NEW) Chưa Xem</div>
+          <div class="vam-home-cmd3-num" id="homeCmdNewInboxCnt">0</div>
+          <div class="muted" id="homeCmdNewInboxSub" style="font-size:11.5px;">Đang kiểm tra Social &amp; Video Radar...</div>
+          <div style="display:flex;gap:6px;margin-top:auto;padding-top:6px;">
+            <button type="button" class="btn btn-primary" id="btnHomeCmdGoInbox" style="padding:5px 10px;font-size:11.5px;font-weight:700;">Xem Bài FB</button>
+            <button type="button" class="btn" id="btnHomeCmdGoVidNew" style="padding:5px 10px;font-size:11.5px;">Xem Video NEW</button>
+          </div>
+        </div>
+        <div class="vam-home-cmd3-card c-purple">
+          <div class="muted" style="font-size:11px;font-weight:800;text-transform:uppercase;">Việc 2: Nguồn VIBE_CORE Chờ Chưng Cất AI</div>
+          <div class="vam-home-cmd3-num" id="homeCmdPendingAiCnt">0</div>
+          <div class="muted" id="homeCmdPendingAiSub" style="font-size:11.5px;">Đang đếm kho Super Brain...</div>
+          <div style="margin-top:auto;padding-top:6px;">
+            <button type="button" class="btn btn-primary" id="btnHomeCmdGoDistill" style="background:#7c3aed;border-color:#7c3aed;padding:5px 11px;font-size:11.5px;font-weight:700;">Mở Trung Tâm Chưng Cất Pro</button>
+          </div>
+        </div>
+        <div class="vam-home-cmd3-card c-green">
+          <div class="muted" style="font-size:11px;font-weight:800;text-transform:uppercase;">Việc 3: Quy Trình Vibe Code &amp; 4 Super Prompts</div>
+          <div class="vam-home-cmd3-num" id="homeCmdTotalBrainCnt">0</div>
+          <div class="muted" id="homeCmdTotalBrainSub" style="font-size:11.5px;">Tổng Hạt Tri Thức trong Super Brain</div>
+          <div style="margin-top:auto;padding-top:6px;">
+            <button type="button" class="btn btn-green" id="btnHomeCmdGoPlaybook" style="padding:5px 11px;font-size:11.5px;font-weight:700;">Mở Quy Trình Vibe Code A-Z</button>
+          </div>
+        </div>
+      </div>
       <div class="vam-home-hero">
         <div>
           <h2 style="margin:0 0 4px 0;font-size:19px;">Chào ngày mới — Trung Tâm Điều Hành VAM Studio V3.0</h2>
@@ -736,39 +786,18 @@
             data-tip-task="Tự lọc rác, tự đưa bài hay sang Tab 1 mà không cần bấm tay."
             data-tip-outcome="Hoàn toàn rảnh tay mỗi ngày.">Tự Nhận Bài FB: BẬT</button>
 
-          <button type="button" class="btn btn-primary" id="btnTab2RedditScraper" style="padding:7px 11px;font-size:12px;background:#ea580c;border-color:#ea580c;" data-tip-title="Cào All Post Reddit Theo Chủ Đề (0 API Key)" data-tip-what="Quét hàng loạt bài thảo luận thực chiến trên toàn Reddit hoặc từng Subreddit (r/vibecoding, r/AI_Agents, r/ClaudeAI, r/LocalLLaMA...) kèm lọc điểm upvote &amp; thời gian." data-tip-task="Tự lọc rác, tô 5 màu link và tự bắn GitHub -> Tab 3, AI App -> Tab 7, Video -> Tab 8." data-tip-outcome="Gom trọn bộ tri thức &amp; tài nguyên Reddit chỉ bằng 1 cú bấm.">Cào Reddit (Topic)</button>
-
-          <button type="button" class="btn btn-primary" id="btnSocialPullGas" style="padding:7px 11px;font-size:12px;"
-            data-tip-title="Đồng Bộ Ngay"
-            data-tip-what="Chủ động kéo và lọc bài mới từ Google Sheets ngay lập tức."
-            data-tip-task="Cập nhật danh sách bài vừa quét trong vài giây."
-            data-tip-outcome="Hiển thị ngay bài mới nhất.">Đồng Bộ Ngay</button>
-
-          <button type="button" class="btn" id="btnSocialOpenArchive0E" style="padding:7px 10px;font-size:11.5px;"
-            data-tip-title="Kho Lưu Drive (0E_SOCIAL_ARCHIVE)"
-            data-tip-what="Mở thẳng thư mục Google Drive lưu trữ bài Facebook phân cấp 4 tầng kèm mục lục."
-            data-tip-task="Tra cứu bài gốc và ảnh/nội dung dài khi cần."
-            data-tip-outcome="Mở tab Google Drive vào đúng kho lưu trữ.">Kho Lưu Drive</button>
-
-          <button type="button" class="btn" id="btnTab2RulesModal" style="padding:7px 10px;font-size:11.5px;"
-            data-tip-title="Từ Khóa Đen &amp; Từ Khóa Vàng (Lọc Cá Nhân Hóa)"
-            data-tip-what="Cài danh sách từ khóa ghét (tự ném vào Tin Rác) và từ khóa vàng (VD: EMI, CLIL, y khoa, giáo dục, Gemini -&gt; ưu tiên giữ &amp; đánh dấu sao)."
-            data-tip-task="Áp dụng tự động 0 đồng trên mọi đợt lọc bài mới."
-            data-tip-outcome="Bộ lọc đúng gu của riêng bạn.">Từ Khóa Đen/Vàng</button>
-
-          <button type="button" class="btn" id="btnTab2Clean7dJunk" style="padding:7px 10px;font-size:11.5px;"
-            data-tip-title="Dọn Rác &gt; 7 Ngày (Sheets Luôn Nhẹ)"
-            data-tip-what="Xóa sạch các bài nằm trong Ngăn B (Tin Rác) quá 7 ngày chưa được cứu trên Google Sheets."
-            data-tip-task="Giữ bảng tính luôn nhẹ và đồng bộ cực nhanh."
-            data-tip-outcome="Giải phóng hàng rác cũ chỉ trong 1 cú bấm.">Dọn Rác &gt;7d</button>
-
-          <button type="button" class="btn" id="btnTab2ToggleManual" style="padding:7px 10px;font-size:11.5px;">Dán Thủ Công v</button>
-
-          <button type="button" class="btn btn-red" id="btnSocialPurgeTrial" style="padding:7px 10px;font-size:11.5px;"
-            data-tip-title="Xóa Sạch Data FB (Dùng Trong Giai Đoạn Thử Nghiệm)"
-            data-tip-what="Dọn sạch dữ liệu Facebook/Threads thử nghiệm trên App, Sheets &amp; Drive (không đụng sách PDF, Repo Tab 3 hay MMO)."
-            data-tip-task="Tự động đồng bộ xóa luôn bộ nhớ trùng trên Tampermonkey."
-            data-tip-outcome="Trả lại Tab 2 trắng sạch như mới.">Xóa Trial FB</button>
+          <button type="button" class="btn btn-primary" id="btnSocialPullGas" style="padding:7px 11px;font-size:12px;">Đồng Bộ Ngay</button>
+          <div class="vam-more-wrap">
+            <button type="button" class="btn" id="btnTab2MoreTools" style="padding:7px 10px;font-size:12px;font-weight:700;">Tiện ích khác v</button>
+            <div id="tab2MoreToolsMenu" class="vam-more-pop">
+              <button type="button" class="btn btn-primary" id="btnTab2RedditScraper" style="background:#ea580c;border-color:#ea580c;font-size:12px;">Cào Reddit (Topic)</button>
+              <button type="button" class="btn" id="btnSocialOpenArchive0E" style="font-size:12px;">Kho Lưu Drive (0E)</button>
+              <button type="button" class="btn" id="btnTab2RulesModal" style="font-size:12px;">Từ Khóa Đen / Vàng</button>
+              <button type="button" class="btn" id="btnTab2Clean7dJunk" style="font-size:12px;">Dọn Rác &gt; 7 Ngày</button>
+              <button type="button" class="btn" id="btnTab2ToggleManual" style="font-size:12px;">Dán Thủ Công v</button>
+              <button type="button" class="btn btn-red" id="btnSocialPurgeTrial" style="font-size:12px;">Xóa Trial FB</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -809,8 +838,16 @@
               <button type="button" class="btn" id="btnTab2CopyFilteredMd" style="padding:4px 8px;font-size:11px;" title="Copy toàn bộ bài đang lọc vào Clipboard">📋 Copy All</button>
             </div>
             <div id="tab2TagCloudContainer" class="t2-tagcloud-wrap"></div>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:6px;">
+              <button type="button" class="btn btn-primary" id="btnTab2SendBatchToPlaybook" style="width:100%;justify-content:center;padding:7px 10px;font-size:12px;font-weight:800;">Viết Full Quy Trình Vibe Code Từ Lô Bài Này (-&gt; Tab 9)</button>
+              <button type="button" class="btn btn-green" id="btnTab2SyncGhToRadar" style="width:100%;justify-content:center;padding:6px 10px;font-size:11.5px;font-weight:700;" title="Tự động đọc toàn bộ link GitHub từ các bài Facebook đẩy vào Kho Đãi Vàng Tab 3 (cộng Điểm Đồng Thuận nếu trùng TopRepo/PhanDongGiang)">Đẩy All Link GitHub FB -&gt; Kho Đãi Vàng (Tab 3)</button>
+            </div>
             <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
-              <button type="button" class="btn btn-primary" id="btnTab2SendBatchToPlaybook" style="width:100%;justify-content:center;padding:7px 10px;font-size:12px;font-weight:800;">⚡ Viết Full Quy Trình Vibe Code Từ Lô Bài Này (→ Tab 9)</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;">
+                <label style="font-size:11.5px;font-weight:700;color:#b91c1c;cursor:pointer;"><input type="checkbox" id="chkTab2TopicExclude"> Ẩn chủ đề không quan tâm</label>
+                <span id="tab2TopicExcludeStat" class="muted" style="font-size:10.5px;">Đang tắt</span>
+              </div>
+              <input id="inpTab2TopicExcludeKws" type="text" class="text-input" style="font-size:11px;padding:4px 7px;" placeholder="pentest, exploit, unreal engine, game studio, crypto, card rtx...">
             </div>
           </div>
 
@@ -1108,36 +1145,17 @@
             data-tip-task="Bảo vệ 100% không bị xóa khi bấm Xóa Trial Tab 3."
             data-tip-outcome="Không bao giờ phải tìm hay gõ lại link cũ.">Kho Đã Lưu (<span id="tab3VaultBtnCount">0</span>)</button>
 
-          <button type="button" class="btn btn-green" id="btnTab3ToggleCompare" style="padding:7px 11px;font-size:12px;"
-            data-tip-title="Compare Matrix (Mở Bảng So Sánh Đa Repo)"
-            data-tip-what="Đặt 2–6 Repo cạnh nhau so sánh Ưu/Nhược/Nền tảng/Sức máy &amp; AI Chốt Kèo #1."
-            data-tip-task="Tick chọn Repo ở cột trái rồi bấm nút này để mở bảng so sánh."
-            data-tip-outcome="Chốt nhanh Repo tốt nhất trong 10 giây.">So Sánh (<span id="tab3CompareCountLbl">0</span>)</button>
-
-          <button type="button" class="btn" id="btnTab3UploadDxdiag" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Upload dxdiag.txt (Nạp / Đổi Cấu Hình Máy Thật)"
-            data-tip-what="Tải lên file dxdiag.txt xuất từ Windows để chấm Sức Máy chuẩn xác."
-            data-tip-task="Tự động lưu 1 lần dùng mãi mãi."
-            data-tip-outcome="Hiện cấu hình CPU / RAM / GPU thật của máy bạn.">DxDiag Máy</button>
-
           <input type="file" id="tab3PcEnvFile" accept=".txt,text/plain" style="display:none;">
-          <button type="button" class="btn" id="btnTab3PcEnvHub" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Kiểm Tra Môi Trường Windows 1 Lần (CHECK_PC_ENV.bat)"
-            data-tip-what="Tải file CHECK_PC_ENV.bat kiểm tra Git, Node.js, Python, FFmpeg đang cài trên máy rồi nạp file pc_env_report.txt vào App."
-            data-tip-task="Giúp Tab 3 biết chính xác máy bạn đã có sẵn công cụ nào, thiếu công cụ nào."
-            data-tip-outcome="Chấm cài đặt từng Repo chuẩn xác từng milimet.">Môi Trường PC</button>
-
-          <button type="button" class="btn btn-red" id="btnTab3CleanPcAll" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Uninstall ALL Repos on PC (Tải File Dọn Sạch Toàn Bộ VAM_REPOS Trên Windows)"
-            data-tip-what="Tải 1 file UNINSTALL_ALL_VAM_REPOS.bat để nhấp đúp xóa sạch toàn bộ thư mục VAM_REPOS (node_modules, .venv, cache...) trên ổ cứng."
-            data-tip-task="Giữ nguyên 100% Node.js, Python, Git dùng chung và không đụng tới file cá nhân khác."
-            data-tip-outcome="Giải phóng ngay hàng GB ổ cứng Windows sau giai đoạn thử nghiệm.">Dọn Sạch PC (.BAT)</button>
-
-          <button type="button" class="btn btn-red" id="btnTab3PurgeTrial" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Purge Tab 3 Trial Repos (Xóa Repo Thử Nghiệm Trên App — Giữ Kho Đã Lưu)"
-            data-tip-what="Xóa sạch các Repo chưa lưu Kho Riêng trên trình duyệt và Google Sheets Tab 4."
-            data-tip-task="TUYỆT ĐỐI KHÔNG xóa Kho Đã Lưu Riêng và dxdiag.txt."
-            data-tip-outcome="Dọn sạch danh sách Tab 3 chỉ trong 1 cú bấm.">Xóa Trial App</button>
+          <div class="vam-more-wrap">
+            <button type="button" class="btn" id="btnTab3MoreTools" style="padding:7px 10px;font-size:12px;font-weight:700;">Tiện ích khác v</button>
+            <div id="tab3MoreToolsMenu" class="vam-more-pop">
+              <button type="button" class="btn btn-green" id="btnTab3ToggleCompare" style="font-size:12px;">So Sánh (<span id="tab3CompareCountLbl">0</span>)</button>
+              <button type="button" class="btn" id="btnTab3UploadDxdiag" style="font-size:12px;">Nạp DxDiag Máy</button>
+              <button type="button" class="btn" id="btnTab3PcEnvHub" style="font-size:12px;">Môi Trường PC</button>
+              <button type="button" class="btn btn-red" id="btnTab3CleanPcAll" style="font-size:12px;">Dọn Sạch PC (.BAT)</button>
+              <button type="button" class="btn btn-red" id="btnTab3PurgeTrial" style="font-size:12px;">Xóa Trial App</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1610,6 +1628,25 @@
           <button type="button" class="btn btn-green" id="btnTab6SaveDebateCard">Lưu Thành Thẻ Tab 1</button>
         </div>
       </div>
+      <!-- KHO MAU CONG THUC KY THUAT DA KIEM CHUNG (VERIFIED SNIPPETS VAULT — V5.4.0 GD5) -->
+      <div class="card" style="margin-top:14px;border:1.5px solid #86efac;">
+        <div class="card-header" style="margin-bottom:8px;">
+          <div>
+            <h2 class="card-title" style="color:#065f46;">Kho Công Thức Kỹ Thuật Đã Kiểm Chứng (Verified Snippets Vault)</h2>
+            <span class="muted">Các khối mã mẫu đã chạy thực chiến ổn định trong VAM Studio — bấm 1-Click Copy mang sang mọi dự án mới!</span>
+          </div>
+        </div>
+        <details style="margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:7px;">
+          <summary style="cursor:pointer;font-weight:700;font-size:12px;color:var(--primary);">+ Thêm Công Thức Kỹ Thuật Mới Của Riêng Bạn</summary>
+          <div class="split-2" style="gap:8px;margin:7px 0;">
+            <input id="tab6SnpTitleInp" type="text" class="text-input" style="font-size:12px;" placeholder="Tên công thức (VD: Hàm chống trùng Hash 120 ký tự)">
+            <input id="tab6SnpTagInp" type="text" class="text-input" style="font-size:12px;" placeholder="Nhãn (VD: Crawler / UI / GAS)">
+          </div>
+          <textarea id="tab6SnpCodeInp" class="text-area" rows="3" style="font-family:var(--font-mono);font-size:11.5px;margin-bottom:6px;" placeholder="Dán đoạn code mẫu sạch đã test chạy ngon..."></textarea>
+          <button type="button" class="btn btn-green" id="btnTab6AddVerifiedSnippet" style="padding:4px 10px;font-size:12px;font-weight:700;">Lưu Vào Kho Công Thức</button>
+        </details>
+        <div id="tab6VerifiedSnippetsList"></div>
+      </div>
     </section>
 
     <!-- TAB 7: KHO AI APP & CLONE LAB (V2.0.0 PHASE 1 — AUTO-TAXONOMY + 6-AXIS + COMPARE + SAFE VAULT) -->
@@ -1880,53 +1917,19 @@
             data-tip-task="Cập nhật tức thì mà không cần tải lại toàn bộ trang."
             data-tip-outcome="Nhận đầy đủ video mới từ mọi nền tảng.">Đồng Bộ Video</button>
 
-          <button type="button" class="btn btn-green" id="btnTab8ToggleCompare" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Bảng So Sánh Chéo 2–5 Video &amp; Lộ Trình Học AI"
-            data-tip-what="Đặt 2–5 video dài cùng chủ đề lên bảng đối chiếu Mục lục chương, Like/View, Views/Ngày, Tech Stack, Chi phí 0đ &amp; nhờ AI chốt video #1 đáng xem nhất."
-            data-tip-task="Tiết kiệm hàng giờ xem nhầm video lan man hoặc kiến thức cũ."
-            data-tip-outcome="Chọn đúng 1 video chất lượng nhất hoặc xếp lộ trình học 4 cấp độ.">So Sánh (<span id="tab8CompareCountLbl">0</span>)</button>
-
-          <button type="button" class="btn btn-primary" id="btnTab8RadarHub" style="padding:7px 10px;font-size:12px;background:#7c3aed;border-color:#7c3aed;"
-            data-tip-title="Radar Từ Khóa Đã Lưu &amp; Quét Kênh RSS (0 Quota)"
-            data-tip-what="Quản lý danh sách Radar Từ Khóa hay dùng và danh sách Kênh YouTube Chuyên Gia quét qua XML RSS (tốn 0 điểm API Quota!), kèm nút lưu cấu hình cho Trigger chạy ngầm 7h sáng."
-            data-tip-task="Bấm 1 nút săn toàn bộ video mới từ các kênh Vibe Code &amp; AI Agent hàng đầu."
-            data-tip-outcome="Cập nhật kiến thức mới mỗi ngày với 0 điểm Quota.">Radar &amp; RSS (0đ)</button>
-
-          <button type="button" class="btn" id="btnTab8PasteJson" style="padding:7px 9px;font-size:12px;"
-            data-tip-title="Dán JSON Video Thủ Công"
-            data-tip-what="Dán đoạn JSON bạn vừa bấm Copy JSON từ Tampermonkey Video Radar (dùng khi muốn nhập thủ công không qua GAS)."
-            data-tip-task="Nạp thẳng danh sách TikTok / FB / Drive / YouTube vào Tab 8."
-            data-tip-outcome="Lưu ngay vào Kho Video Tab 8.">Dán JSON</button>
-
-          <button type="button" class="btn btn-green" id="btnTab8ScanDriveFolder" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Quét Đệ Quy Thư Mục Khóa Học Google Drive"
-            data-tip-what="Dán 1 link thư mục khóa học Google Drive -> tự động quét toàn bộ thư mục con, đọc thời lượng từng bài và lọc theo từ khóa/thời lượng."
-            data-tip-task="Học có hệ thống &amp; bấm 1-Click Clone về Drive cá nhân không sợ chủ xóa."
-            data-tip-outcome="Gom trọn bộ khóa học hàng trăm video trong 5 giây.">Quét Thư Mục Drive</button>
-
-          <button type="button" class="btn" id="btnTab8DriveDork" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Săn Video Google Drive Công Khai (Google Dork 1-Click)"
-            data-tip-what="Tự động tạo lệnh tìm kiếm Google chuyên sâu săn link video &amp; thư mục khóa học Google Drive công khai đúng mốc thời gian."
-            data-tip-task="Mở thẳng trang kết quả sạch không bị nhiễu quảng cáo."
-            data-tip-outcome="Tìm thêm nguồn khóa học Drive quý về Vibe Code &amp; AI Agent.">Săn Drive (Dork)</button>
-
-          <button type="button" class="btn" id="btnTab8KeysModal" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Cài Đặt YouTube API Keys (Xoay Vòng 3–5 Key) &amp; Vimeo Token"
-            data-tip-what="Nạp 1–5 YouTube Data API v3 Key miễn phí (mỗi Key 10.000 quota/ngày) và Vimeo Token (tùy chọn). Tuyệt đối không hardcode trong code."
-            data-tip-task="Xem thanh đo quota còn lại hôm nay cho từng Key."
-            data-tip-outcome="Quét 300–500 lượt YouTube mỗi ngày hoàn toàn 0 đồng.">Key YT / Vimeo</button>
-
-          <button type="button" class="btn" id="btnTab8ToolsHub" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Tiện Ích Kho Video (Xuất CSV, Quét Link Chết, Backup JSON &amp; Neon Scale-Up)"
-            data-tip-what="Xuất danh sách ra Excel .CSV, quét kiểm tra video nào bị xóa/riêng tư, sao lưu/khôi phục JSON trọn kho Tab 8 và xuất SQL pgvector cho Neon Postgres."
-            data-tip-task="Bảo trì sạch sẽ và sẵn sàng nâng cấp lên hệ thống lớn không phải đập đi xây lại."
-            data-tip-outcome="Toàn quyền sở hữu &amp; di trú dữ liệu trong 10 giây.">Xuất &amp; Scale-Up</button>
-
-          <button type="button" class="btn btn-red" id="btnTab8PurgeTrial" style="padding:7px 10px;font-size:12px;"
-            data-tip-title="Xóa Trial Tab 8 (Bảo Vệ 100% Kho Video Đã Lưu)"
-            data-tip-what="Xóa sạch kết quả tìm kiếm tạm thời trên cả trình duyệt và Sheet 7_Video_Research_Vault."
-            data-tip-task="Giữ nguyên 100% các video đã bấm Lưu Kho Riêng hoặc Đã Upload Drive."
-            data-tip-outcome="Kho luôn gọn sạch, không nặng RAM.">Xóa Trial Tab 8</button>
+          <div class="vam-more-wrap">
+            <button type="button" class="btn" id="btnTab8MoreTools" style="padding:7px 10px;font-size:12px;font-weight:700;">Tiện ích khác v</button>
+            <div id="tab8MoreToolsMenu" class="vam-more-pop">
+              <button type="button" class="btn btn-green" id="btnTab8ToggleCompare" style="font-size:12px;">So Sánh (<span id="tab8CompareCountLbl">0</span>)</button>
+              <button type="button" class="btn btn-primary" id="btnTab8RadarHub" style="background:#7c3aed;border-color:#7c3aed;font-size:12px;">Radar &amp; RSS (0đ)</button>
+              <button type="button" class="btn" id="btnTab8PasteJson" style="font-size:12px;">Dán JSON Video</button>
+              <button type="button" class="btn btn-green" id="btnTab8ScanDriveFolder" style="font-size:12px;">Quét Thư Mục Drive</button>
+              <button type="button" class="btn" id="btnTab8DriveDork" style="font-size:12px;">Săn Drive (Dork)</button>
+              <button type="button" class="btn" id="btnTab8KeysModal" style="font-size:12px;">Key YT / Vimeo</button>
+              <button type="button" class="btn" id="btnTab8ToolsHub" style="font-size:12px;">Xuất &amp; Scale-Up</button>
+              <button type="button" class="btn btn-red" id="btnTab8PurgeTrial" style="font-size:12px;">Xóa Trial Tab 8</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2171,7 +2174,11 @@
         <button type="button" class="subtab-btn" id="btnTab9ModePrompt" data-t9-mode="prompt">3. Pre-Build Super Prompt &amp; File Luật AI IDE</button>
         <button type="button" class="subtab-btn" id="btnTab9ModeAiLab" data-t9-mode="ailab">4. Hỏi Đáp RAG, 4 Trợ Lý AI &amp; Vision Đọc Ảnh</button>
         <button type="button" class="subtab-btn" id="btnTab9ModeExport" data-t9-mode="export">5. Xuất Cẩm Nang, NotebookLM &amp; Scale-Up Neon</button>
-        <button type="button" class="subtab-btn" id="btnTab9ModeLessons" data-t9-mode="lessons">🎓 6. Sổ Tay Bài Học Chuyên Gia &amp; Review (<span id="tab9TabLessonsCnt">0</span>)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeLessons" data-t9-mode="lessons">6. Sổ Tay Bài Học Chuyên Gia (<span id="tab9TabLessonsCnt">0</span>)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeBrainPro" data-t9-mode="brainpro" style="border-color:#7c3aed;color:#5b21b6;font-weight:800;">7. Sổ Tay 8 Chương &amp; Chưng Cất Pro (<span id="tab9ProDoneChCnt">0/8</span>)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeWorkbench" data-t9-mode="workbench" style="border-color:#059669;color:#065f46;font-weight:800;">8. Xưởng Vũ Khí Vibe Code (6 Công Cụ)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeCrossBridge" data-t9-mode="crossbridge" style="border-color:#2563eb;color:#1e40af;font-weight:800;">9. Liên Thông Xuyên Tab, Changelog &amp; Nạp .MD (<span id="tab9CrossEntCnt">0</span>)</button>
+        <button type="button" class="subtab-btn" id="btnTab9ModeProdSuite" data-t9-mode="prodsuite" style="border-color:#dc2626;color:#991b1b;font-weight:800;">10. Thực Chiến Sản Xuất, Audit &amp; DNA (GD5)</button>
       </div>
 
       <!-- NGAN 1: KHO HAT TRI THUC (PHASE 1) -->
@@ -2197,6 +2204,9 @@
               <option value="ANTIPATTERN">⚠ Lỗi Cấm Kỵ</option>
               <option value="PROMPT">Prompt / Skill</option>
             </select>
+            <label style="font-size:11.5px;font-weight:700;color:#047857;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="chkTab9OnlyAiPure"> Chỉ Hạt AI Tinh Khiết</label>
+            <label style="font-size:11.5px;font-weight:700;color:#5b21b6;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="chkTab9OnlyVibeCore"> Chỉ VIBE_CORE (Lọc nhiễu)</label>
+            <label style="font-size:11.5px;font-weight:700;color:#dc2626;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="chkTab9OnlyVid3Min"> Chỉ Video 3 Phút</label>
             <span id="tab9BrainStatus" class="muted" style="font-size:11.5px;">Bấm vào bất kỳ mã [FB-xxxx] / [VD-xxxx] / [GH-xxxx] nào để mở ngay bài gốc &amp; ảnh gốc!</span>
           </div>
         </div>
@@ -2505,6 +2515,466 @@
         <!-- DANH SACH THE BAI HOC CHUYEN GIA -->
         <div id="tab9LessonsListContainer"></div>
       </div>
+      <!-- NGAN 7: TRUNG TAM CHUNG CAT HANG LOAT, LOC NHIEU VIBE_CORE, GOP TRUNG & SO TAY 8 CHUONG (V5.0.0 GD1) -->
+      <div id="tab9PaneBrainPro" style="display:none;">
+        <!-- BANG DIEU KHIEN TONG + TOPIC GATEKEEPER + CHUNG CAT HANG LOAT -->
+        <div class="card" style="margin-bottom:12px;border:1.5px solid #c4b5fd;background:#faf5ff;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <h3 class="card-title" style="margin:0 0 4px 0;color:#5b21b6;">Trung Tâm Chưng Cất Sâu Hàng Loạt &amp; Bộ Sổ Tay Vibe Code 8 Chương (Map-Reduce)</h3>
+              <span class="muted">Tự tách sạch bài lạc đề (Pentest/Game/Tin tức), chấm Điểm Thực Chiến 1-10, chưng cất cả Bình luận + Link, gộp trùng đồng thuận và tổng hợp sâu từng chương!</span>
+            </div>
+            <div class="ux-kpi-inline">
+              <span class="ux-kpi-chip" style="color:#5b21b6;border-color:#c4b5fd;">VIBE_CORE: <strong id="t9ProStatVibeCore">0</strong></span>
+              <span class="ux-kpi-chip" style="color:var(--text-sub);">Nhiễu SIDE_TECH: <strong id="t9ProStatSideTech">0</strong></span>
+              <span class="ux-kpi-chip" style="color:var(--green);">Hạt AI Tinh Khiết: <strong id="t9ProStatAiPure">0</strong></span>
+              <span class="ux-kpi-chip" style="color:#d97706;">Chờ AI Chưng Cất: <strong id="t9ProStatPendingDistill">0</strong></span>
+              <span class="ux-kpi-chip" style="color:#b45309;">Đã Test: <strong id="t9ProStatBattle">0</strong></span>
+              <span class="ux-kpi-chip" style="color:var(--red);">Cũ &gt;6 tháng: <strong id="t9ProStatStale">0</strong></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+            <button type="button" class="btn btn-green" id="btnT9ProAutoDistill" style="font-weight:800;padding:7px 12px;">Chưng Cất Sâu Hàng Loạt (VIBE_CORE)</button>
+            <button type="button" class="btn btn-primary" id="btnT9ProDistill20" style="padding:7px 10px;">Chưng Cất Nhanh 20 Nguồn</button>
+            <button type="button" class="btn" id="btnT9ProDedup" style="font-weight:700;">Gộp Trùng &amp; Cộng Đồng Thuận</button>
+            <button type="button" class="btn btn-primary" id="btnT9ProSynthAll8" style="background:#7c3aed;border-color:#7c3aed;font-weight:800;padding:7px 12px;">Tổng Hợp Sâu Cả 8 Chương (Auto Map-Reduce)</button>
+            <button type="button" class="btn btn-green" id="btnT9ProExportSkillsBat" title="Tải 1 file .BAT tự dựng đủ 8 file kỹ năng .agent/skills/ + ANTI_PATTERNS.md + GEMINI.md">Xuất .agent/skills/ (1-Click .BAT)</button>
+            <button type="button" class="btn" id="btnT9ProExport8ChHtml">Tải Sổ Tay 8 Chương (.HTML / In A4)</button>
+            <button type="button" class="btn" id="btnT9ProCopyAntiPatterns" style="color:var(--red);font-weight:700;">Copy Top 20 Luật Cấm Kỵ</button>
+          </div>
+
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;">
+            <label style="cursor:pointer;font-weight:700;color:#5b21b6;"><input type="checkbox" id="chkT9ProOnlyVibeCore" checked> Topic Gatekeeper: Chỉ tổng hợp nhóm VIBE_CORE (bỏ Pentest, Game, Tin tức)</label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-weight:700;">Điểm Thực Chiến tối thiểu:
+              <select id="selT9ProMinScore" class="ws-select" style="max-width:110px;padding:3px 6px;">
+                <option value="1">Mọi điểm (>= 1)</option>
+                <option value="4" selected>Trung bình (>= 4)</option>
+                <option value="6">Khá tốt (>= 6)</option>
+                <option value="8">Cực chất (>= 8)</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="t9ProProgressWrap" style="display:none;margin-top:8px;">
+            <div style="background:#e2e8f0;border-radius:999px;height:10px;overflow:hidden;margin-bottom:4px;">
+              <div id="t9ProProgressFill" style="background:#7c3aed;height:100%;width:5%;"></div>
+            </div>
+            <div id="t9ProProgressLabel" style="font-size:11.5px;font-weight:700;color:#5b21b6;">Đang xử lý...</div>
+          </div>
+          <div id="t9ProStatusBar" style="margin-top:8px;padding:7px 10px;background:#ffffff;border:1px solid #d8b4fe;border-radius:6px;font-size:12px;font-weight:700;">Sẵn sàng — Khuyên dùng: Bấm "Chưng Cất Nhanh 20 Nguồn" (hoặc Hàng Loạt) trước, sau đó bấm "Tổng Hợp Sâu Chương Này" ở bên dưới!</div>
+        </div>
+
+        <!-- BAN DO DONG THUAN DA NGUON (LUAT VANG >= 3 NGUON) + GHI CHU KINH NGHIEM CA NHAN [ME-xxxx] -->
+        <div class="split-2" style="grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:12px;align-items:start;">
+          <div class="card" style="padding:11px 13px;">
+            <div style="font-weight:800;font-size:13px;color:#b45309;margin-bottom:7px;">Bản Đồ Đồng Thuận Đa Nguồn (Luật Vàng Được Từ 3 Nguồn Trở Lên Nhắc Tới)</div>
+            <div id="t9ProConsensusBox"></div>
+          </div>
+          <div class="card" style="padding:11px 13px;border-left:4px solid #059669;">
+            <div style="font-weight:800;font-size:13px;color:#065f46;margin-bottom:6px;">Nạp Kinh Nghiệm Xương Máu Cá Nhân ([ME-xxxx] — Ưu Tiên Số 1)</div>
+            <div style="display:grid;grid-template-columns:1fr 130px;gap:6px;margin-bottom:6px;">
+              <input id="t9ProWarTitle" type="text" class="text-input" style="font-size:12px;" placeholder="VD: YouTube chặn innerHTML bằng Trusted Types">
+              <select id="t9ProWarType" class="ws-select" style="font-size:11.5px;">
+                <option value="ANTIPATTERN">Lỗi Cấm Kỵ</option>
+                <option value="RULE">Quy Tắc Vàng</option>
+                <option value="PROMPT">Mẫu Prompt</option>
+                <option value="TOOL">Công Cụ Ngon</option>
+              </select>
+            </div>
+            <textarea id="t9ProWarBody" class="text-area" rows="2" style="font-size:12px;margin-bottom:6px;" placeholder="Ghi cách xử lý đã chạy ngon (VD: Bắt buộc tạo DOM bằng document.createElement + textContent, cấm innerHTML trên YouTube)..."></textarea>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="t9ProWarPillar" class="ws-select" style="max-width:210px;font-size:11.5px;">
+                <option value="P6_QA_SEC">Chặng 6: Test, Bảo Mật &amp; Gỡ Lỗi</option>
+                <option value="P1_IDEA">Chặng 1: Ý Tưởng &amp; Spec</option>
+                <option value="P2_ARCH_DB">Chặng 2: Kiến Trúc &amp; Database</option>
+                <option value="P3_UX_UI">Chặng 3: UI/UX &amp; Mobile</option>
+                <option value="P4_MODULES">Chặng 4: Folder &amp; Module</option>
+                <option value="P5_PROMPT">Chặng 5: Prompt &amp; Context</option>
+                <option value="P7_DEPLOY">Chặng 7: Deploy &amp; RAM</option>
+              </select>
+              <button type="button" class="btn btn-green" id="btnT9ProAddWarStory" style="padding:5px 11px;font-size:12px;font-weight:800;">Lưu [ME-xxxx]</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BO SO TAY 8 CHUONG CHUYEN SAU (COT TRAI: 8 CHUONG | COT PHAI: CHI TIET + MAP-REDUCE + CONFLICT RESOLVER) -->
+        <div class="split-2" style="grid-template-columns:310px 1fr;align-items:start;">
+          <aside class="card" style="padding:10px;">
+            <div style="font-weight:800;font-size:13px;margin-bottom:8px;">Bộ Sổ Tay Vibe Code (8 Chương Độc Lập)</div>
+            <div id="t9ProChapterList"></div>
+          </aside>
+          <article class="card" id="t9ProChapterDetail"></article>
+        </div>
+      </div>
+      <!-- NGAN 8: XUONG VU KHI KY NANG VIBE CODE (V5.1.0 GIAI DOAN 2 — 6 CONG CU THUC CHIEN) -->
+      <div id="tab9PaneWorkbench" style="display:none;">
+        <div class="card" style="margin-bottom:12px;border:1.5px solid #86efac;background:#f0fdf4;">
+          <div style="margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0 0 4px 0;color:#065f46;">Xưởng Vũ Khí Kỹ Năng Vibe Code Thực Chiến (6 Công Cụ Tích Hợp)</h3>
+            <span class="muted">Từ chốt Spec Deep Reasoning, khóa luật UI/UX Mobile-First, nén ngữ cảnh PROGRESS.md, gỡ lỗi tận gốc 5 bước, phẫu thuật App cũ đến kiểm tra Hợp Đồng Dữ Liệu chống lệch cột!</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" data-wb-tool="spec" style="font-weight:800;">1. Spec Architect (Deep Reasoning)</button>
+            <button type="button" class="btn" data-wb-tool="uiux" style="font-weight:700;">2. Luật UI/UX &amp; Mobile-First</button>
+            <button type="button" class="btn" data-wb-tool="context" style="font-weight:700;">3. Context &amp; PROGRESS.md</button>
+            <button type="button" class="btn" data-wb-tool="debug" style="font-weight:700;">4. Gỡ Lỗi Tận Gốc (5 Bước)</button>
+            <button type="button" class="btn" data-wb-tool="refactor" style="font-weight:700;">5. Phẫu Thuật App Cũ (Refactor)</button>
+            <button type="button" class="btn" data-wb-tool="schema" style="font-weight:700;">6. Schema Diff Guard (Chống Lệch Cột)</button>
+          </div>
+        </div>
+
+        <!-- CONG CU 1: SPEC ARCHITECT WIZARD (4 O) -->
+        <div id="wbPane_spec" class="card">
+          <h3 class="card-title" style="margin-top:0;color:var(--primary);">1. Trình Sinh Bản Đặc Tả Deep Reasoning (4 Ô Trước Khi Code)</h3>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="wbSpecName">Ô 1: Tên dự án &amp; Mục tiêu cốt lõi</label>
+              <input id="wbSpecName" type="text" class="text-input" placeholder="VD: App Quản Lý Lịch Trả Bài & Báo Cáo Phụ Huynh V2">
+            </div>
+            <div>
+              <label class="field-label" for="wbSpecStack">Ô 3: Hạ tầng &amp; Ràng buộc cứng</label>
+              <input id="wbSpecStack" type="text" class="text-input" value="Web Tĩnh Modular (HTML/CSS/Vanilla JS <= 150KB) + IndexedDB + GAS + Google Sheets (0đ, nhẹ RAM)" placeholder="Nhập tech stack...">
+            </div>
+          </div>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="wbSpecPain">Ô 2: Đối tượng sử dụng &amp; Nỗi đau cần giải quyết</label>
+              <textarea id="wbSpecPain" class="text-area" rows="3" placeholder="VD: Giáo viên cần chấm nhanh và gửi báo cáo Zalo tự động không phải nhập tay trên Excel..."></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="wbSpecFeatures">Ô 4: Chỉ 3–5 tính năng lõi của bản V1 (chống ôm đồm)</label>
+              <textarea id="wbSpecFeatures" class="text-area" rows="3" placeholder="1. Nhập danh sách học sinh & bộ từ vựng&#10;2. Làm bài chống gian lận & chấm điểm tự động&#10;3. Xuất mẫu báo cáo Zalo 1-Click"></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px;">
+            <label style="cursor:pointer;font-weight:700;"><input type="checkbox" id="wbSpecIncUx" checked> Tự kẹp Bộ Luật UI/UX Chống AI Slop + Mobile-First</label>
+            <label style="cursor:pointer;font-weight:700;"><input type="checkbox" id="wbSpecIncAnti" checked> Tự kẹp Top 20 Luật Cấm Kỵ từ Super Brain</label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="btn btn-primary" id="btnWbSpecRunAi" style="background:#7c3aed;border-color:#7c3aed;font-weight:800;">AI Deep Reasoning Viết Spec</button>
+            <button type="button" class="btn btn-green" id="btnWbSpecBuild0d">Sinh Khung SPEC Chuẩn (0đ)</button>
+            <button type="button" class="btn" id="btnWbSpecCopy">Copy SPEC.md</button>
+            <button type="button" class="btn" id="btnWbSpecDl">Tải SPEC.md</button>
+          </div>
+          <textarea id="wbSpecOutput" class="text-area" rows="13" style="font-family:var(--font-mono);font-size:12px;" placeholder="Kết quả SPEC.md đầy đủ Luồng người dùng, Schema, Edge Cases, Cây thư mục và 3 Phase sẽ hiện tại đây..."></textarea>
+        </div>
+
+        <!-- CONG CU 2: THU VIEN LUAT UI/UX CHONG AI SLOP & MOBILE-FIRST -->
+        <div id="wbPane_uiux" class="card" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;color:var(--primary);">2. Thư Viện Luật UI/UX Chống "AI Slop" &amp; Khung Mobile-First Bắt Buộc</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnWbUiUxCopyAll" style="font-weight:800;">Copy Bộ Luật Kẹp Vào Prompt</button>
+              <button type="button" class="btn btn-green" id="btnWbUiUxDlCss">Tải Mobile-First Starter (.CSS)</button>
+              <button type="button" class="btn" id="btnWbUiUxDlMd">Tải UI_UX_GUARDRAILS.md</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:0;font-size:12px;">Bộ luật này cũng tự động được kẹp vào <strong>Pre-Build Super Prompt (Ngăn 3)</strong> và <strong>Spec Architect</strong> để AI không bao giờ tạo giao diện rối mắt hay tràn ngang trên điện thoại.</p>
+          <pre id="wbUiUxPreviewBox" class="code-box" style="max-height:420px;white-space:pre-wrap;font-size:12.5px;line-height:1.6;"></pre>
+        </div>
+
+        <!-- CONG CU 3: CONTEXT ENGINEERING & PROGRESS.md -->
+        <div id="wbPane_context" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:var(--primary);">3. Bộ Khung Context Engineering &amp; Trình Sinh / Nén PROGRESS.md (Tiết Kiệm 80% Quota)</h3>
+          <div class="card" style="background:#eff6ff;border-color:#93c5fd;margin-bottom:10px;font-size:12.5px;line-height:1.55;">
+            <strong>4 Luật Vàng Quản Lý Ngữ Cảnh (rút từ kho Prompt Super Brain):</strong><br>
+            1. <strong>Luật 2–4 File:</strong> Mỗi lượt chat chỉ đưa AI đọc đúng 2–4 file liên quan tới Phase đang làm, cấm ném cả dự án.<br>
+            2. <strong>Tách Phiên Sau Mỗi Phase:</strong> Xong 1 Phase ổn định -> nén trạng thái thành <code>PROGRESS.md</code> -> mở khung chat mới sạch sẽ.<br>
+            3. <strong>Nén Sau Mỗi 15 Lượt Chat:</strong> Khi chat dài quá 15 lượt, AI bắt đầu quên luật đầu phiên và tốn gấp 5 lần token -> dán log xuống ô dưới để AI nén gọn về 40 dòng.<br>
+            4. <strong>Ra Lệnh Diff Tối Thiểu:</strong> Luôn yêu cầu chỉ sửa đúng hàm cần đổi, cấm viết lại nguyên file đang chạy tốt.
+          </div>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="wbCtxProj">Dự án &amp; Phiên bản hiện tại</label>
+              <input id="wbCtxProj" type="text" class="text-input" placeholder="VD: VAM Studio V5.1.0">
+              <label class="field-label" for="wbCtxDone" style="margin-top:6px;">Các Phase / Tính năng đã xong &amp; ổn định</label>
+              <textarea id="wbCtxDone" class="text-area" rows="2" placeholder="- Phase 1: Super Brain Pro 8 chương (86/86 PASS)"></textarea>
+              <label class="field-label" for="wbCtxFiles" style="margin-top:6px;">Đúng 2–4 file đang chạm ở phiên này</label>
+              <input id="wbCtxFiles" type="text" class="text-input" placeholder="VD: index.html, js/JS_Tab2_Social.js, js/JS_Tab3_RepoRadar.js">
+            </div>
+            <div>
+              <label class="field-label" for="wbCtxSchema">Hợp Đồng Dữ Liệu đang khóa</label>
+              <input id="wbCtxSchema" type="text" class="text-input" value="Giữ nguyên 100% cột cũ, chỉ nối cột mới vào cuối bảng">
+              <label class="field-label" for="wbCtxNext" style="margin-top:6px;">Đúng 1 mục tiêu của phiên làm việc tới</label>
+              <textarea id="wbCtxNext" class="text-area" rows="2" placeholder="VD: Làm bộ lọc từ chối theo chủ đề ngay trên Tab 2"></textarea>
+              <label class="field-label" for="wbCtxRawChat" style="margin-top:6px;">(Tùy chọn) Dán lịch sử chat dài để AI tự nén thành PROGRESS.md</label>
+              <textarea id="wbCtxRawChat" class="text-area" rows="2" placeholder="Dán đoạn chat dài vào đây rồi bấm nút AI Nén bên dưới..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="btn btn-green" id="btnWbCtxBuild0d" style="font-weight:800;">Tạo PROGRESS.md (0đ)</button>
+            <button type="button" class="btn btn-primary" id="btnWbCtxAiCompress" style="background:#7c3aed;border-color:#7c3aed;">AI Nén Lịch Sử Dài -&gt; PROGRESS.md</button>
+            <button type="button" class="btn" id="btnWbCtxCopy">Copy PROGRESS.md</button>
+            <button type="button" class="btn" id="btnWbCtxDl">Tải PROGRESS.md</button>
+          </div>
+          <textarea id="wbCtxOutput" class="text-area" rows="10" style="font-family:var(--font-mono);font-size:12px;"></textarea>
+        </div>
+
+        <!-- CONG CU 4: KICH BAN GO LOI TAN GOC 5 BUOC -->
+        <div id="wbPane_debug" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:#b91c1c;">4. Kịch Bản Gỡ Lỗi Tận Gốc 5 Bước (Root-Cause Debugging Playbook)</h3>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="wbDbgCategory">Nhóm lỗi gặp phải</label>
+              <select id="wbDbgCategory" class="ws-select" style="width:100%;max-width:none;margin-bottom:6px;">
+                <option value="DOM / Giao diện / Nút bấm không chạy">DOM / Giao diện / Nút bấm không chạy</option>
+                <option value="Dữ liệu / IndexedDB / Google Sheets lệch cột">Dữ liệu / IndexedDB / Google Sheets lệch cột</option>
+                <option value="API Gemini / Google Apps Script / CORS">API Gemini / Google Apps Script / CORS</option>
+                <option value="Tampermonkey / Trusted Types / Script cào dừng giữa chừng">Tampermonkey / Trusted Types / Script cào dừng giữa chừng</option>
+                <option value="Lag / Đơ trình duyệt / Tràn RAM">Lag / Đơ trình duyệt / Tràn RAM</option>
+              </select>
+              <label class="field-label" for="wbDbgSymptom">Mô tả hiện tượng (Bấm gì -&gt; Mong đợi gì -&gt; Thực tế ra gì)</label>
+              <textarea id="wbDbgSymptom" class="text-area" rows="3" placeholder="VD: Bấm nút Lưu ở Tab 2 thì nút đứng im, tải lại trang không thấy dữ liệu..."></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="wbDbgLog">Dán nguyên văn dòng báo lỗi đỏ từ F12 Console / Hộp Đen LOG</label>
+              <textarea id="wbDbgLog" class="text-area" rows="3" placeholder="VD: Uncaught TypeError: Cannot read properties of undefined (reading 'hasHtmlOnly') at JS_Tab3_Repo.js:1188"></textarea>
+              <label class="field-label" for="wbDbgSnippet" style="margin-top:6px;">(Tùy chọn) Dán tên file / đoạn hàm nghi ngờ</label>
+              <textarea id="wbDbgSnippet" class="text-area" rows="2" placeholder="Dán 10-30 dòng code quanh vị trí báo lỗi..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="btn btn-primary" id="btnWbDbgRunAi" style="background:#dc2626;border-color:#dc2626;font-weight:800;">AI Chẩn Đoán Nguyên Nhân Gốc Ngay</button>
+            <button type="button" class="btn btn-green" id="btnWbDbgBuildPrompt">Đóng Gói Prompt Gỡ Lỗi 5 Bước (0đ)</button>
+            <button type="button" class="btn" id="btnWbDbgCopy">Copy Kết Quả / Prompt</button>
+          </div>
+          <textarea id="wbDbgOutput" class="text-area" rows="12" style="font-family:var(--font-mono);font-size:12px;" placeholder="Bản chẩn đoán 5 bước (Tái hiện -> Root Cause -> Tác dụng phụ -> Vá tối thiểu -> Smoke Test chống tái phát) sẽ hiện tại đây..."></textarea>
+        </div>
+
+        <!-- CONG CU 5: BO PHAU THUAT APP CU TU PHAT (LEGACY REFACTOR WORKBENCH) -->
+        <div id="wbPane_refactor" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:#991b1b;">5. Bộ Phẫu Thuật App Cũ Tự Phát (Legacy Refactor Workbench — 5 Bước Strangler Pattern)</h3>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="wbRefAppName">Tên App cũ cần cải tạo</label>
+              <input id="wbRefAppName" type="text" class="text-input" placeholder="VD: App Trả Bài Chữa Lành V1">
+            </div>
+            <div>
+              <label class="field-label" for="wbRefGoal">Mục tiêu nâng cấp / Scale-Up</label>
+              <input id="wbRefGoal" type="text" class="text-input" value="Tách module sạch <= 150KB, khóa dữ liệu cũ, dễ thêm tính năng mà không break code">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:7px;">
+            <label class="btn btn-primary" style="cursor:pointer;margin:0;">Chọn Nhiều File Code Cũ (.html/.js/.css/.gs)<input type="file" id="wbRefFilesInp" multiple accept=".html,.js,.css,.gs,.json,.txt" style="display:none;"></label>
+            <span id="wbRefLoadedFilesLbl" class="muted" style="font-size:12px;">Chưa nạp file nào (hoặc dán thẳng mã nguồn vào ô bên dưới — đọc cục bộ trên máy, 0 gửi đi đâu trước khi bạn bấm).</span>
+          </div>
+          <textarea id="wbRefPasteCode" class="text-area" rows="4" style="font-family:var(--font-mono);font-size:11.5px;margin-bottom:8px;" placeholder="(Tùy chọn) Hoặc dán thẳng mã nguồn app cũ vào đây để quét X-Quang tự động..."></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+            <select id="wbRefPhaseSel" class="ws-select" style="max-width:290px;">
+              <option value="STEP1_INVENTORY">Lượt 1: Chụp X-Quang &amp; Kiểm Kê (Không viết code)</option>
+              <option value="WAVE1_CSS_CORE">Nhịp 1: Chỉ tách CSS + JS_Core.js</option>
+              <option value="WAVE2_MODULE_SPLIT">Nhịp 2: Bóc tách 1 Module/Tab độc lập</option>
+              <option value="WAVE3_QA_UI">Nhịp 3: Gắn Smoke Tests, Dọn UI &amp; Mobile</option>
+            </select>
+            <button type="button" class="btn btn-green" id="btnWbRefScanXray" style="font-weight:800;">Quét X-Quang &amp; Xuất Prompt Phẫu Thuật (0đ)</button>
+            <button type="button" class="btn btn-primary" id="btnWbRefRunAi" style="background:#7c3aed;border-color:#7c3aed;">Chạy AI Kiểm Kê 5 Bước Ngay</button>
+            <button type="button" class="btn" id="btnWbRefCopy">Copy Kết Quả</button>
+          </div>
+          <div id="wbRefXraySummaryBox" class="card" style="display:none;margin-bottom:8px;background:#fffafa;border-color:#fca5a5;"></div>
+          <textarea id="wbRefOutput" class="text-area" rows="11" style="font-family:var(--font-mono);font-size:12px;" placeholder="Kết quả kiểm kê 100% tính năng, Hợp Đồng Dữ Liệu và Lộ Trình Strangler Pattern sẽ hiện tại đây..."></textarea>
+        </div>
+
+        <!-- CONG CU 6: SCHEMA DIFF GUARD (KIEM TRA HOP DONG DU LIEU) -->
+        <div id="wbPane_schema" class="card" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;color:var(--primary);">6. Trình Kiểm Tra Hợp Đồng Dữ Liệu (Schema Diff Guard — Chống Lệch Cột)</h3>
+            <select id="wbSchemaVamPresetSel" class="ws-select" style="max-width:260px;">
+              <option value="">-- Nạp nhanh Schema chuẩn của VAM --</option>
+              <option value="1_Knowledge_Cards">1_Knowledge_Cards (Tab 1)</option>
+              <option value="2_Social_Watchlist_And_Dedup">2_Social_Watchlist_And_Dedup (Tab 2)</option>
+              <option value="3_Quarantine_Spam_Review">3_Quarantine_Spam_Review (Tab 2)</option>
+              <option value="4_Github_Repo_Vault">4_Github_Repo_Vault (Tab 3)</option>
+              <option value="6_AI_App_Clone_Lab">6_AI_App_Clone_Lab (Tab 7)</option>
+              <option value="7_Video_Research_Vault">7_Video_Research_Vault (Tab 8)</option>
+              <option value="8_Super_Brain_Atoms">8_Super_Brain_Atoms (Tab 9)</option>
+              <option value="9_Repo_Radar_Pool">9_Repo_Radar_Pool (Tab 3 Radar)</option>
+              <option value="10_Steal_Blueprints">10_Steal_Blueprints (Tab 3 Surgery)</option>
+            </select>
+          </div>
+          <p class="muted" style="margin-top:0;font-size:12px;">Hỗ trợ dán trực tiếp hàng tiêu đề Google Sheets (ngăn cách dấu phẩy/Tab), mảng JSON hoặc 1 object JSON mẫu. Hệ thống kiểm định 0đ và báo ĐỎ ngay nếu AI vô tình xóa, đổi tên hoặc chèn cột mới vào giữa làm lệch dữ liệu thật.</p>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="wbSchemaOldInp">Schema CŨ đang chạy ổn định (Bản Gốc)</label>
+              <textarea id="wbSchemaOldInp" class="text-area" rows="5" style="font-family:var(--font-mono);font-size:12px;" placeholder="VD: CardUUID, Title, SourceUrl, CreatedAt, UpdatedAt"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="wbSchemaNewInp">Schema MỚI dự kiến nâng cấp (AI vừa đề xuất)</label>
+              <textarea id="wbSchemaNewInp" class="text-area" rows="5" style="font-family:var(--font-mono);font-size:12px;" placeholder="VD: CardUUID, Title, SourceUrl, CreatedAt, UpdatedAt, DeepDiveMd"></textarea>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnWbSchemaCompare" style="font-weight:800;margin-bottom:10px;">Kiểm Định Tương Thích Hợp Đồng Dữ Liệu (0đ)</button>
+          <div id="wbSchemaResultBox" class="card" style="display:none;border-width:2px;"></div>
+        </div>
+      </div>
+      <!-- NGAN 9: LIEN THONG XUYEN TAB, CHANGELOG HANG TUAN & KEO THA NAP FILE MARKDOWN (V5.2.0 GD3) -->
+      <div id="tab9PaneCrossBridge" style="display:none;">
+        <!-- HANG 1: NAP MARKDOWN HANG LOAT + VIDEO 3 PHUT SAN SANG -->
+        <div class="split-2" style="gap:12px;margin-bottom:12px;align-items:start;">
+          <div class="card" style="border:1.5px solid #93c5fd;">
+            <h3 class="card-title" style="margin:0 0 6px 0;color:var(--primary);">1. Kéo Thả Nạp Hàng Loạt Tài Liệu Markdown / Text (.MD / .TXT) Vào Super Brain</h3>
+            <p class="muted" style="margin:0 0 8px 0;font-size:12px;">Thả thẳng các file <code>CLAUDE.md</code>, <code>AGENTS.md</code>, ghi chú kỹ thuật sưu tầm vào đây để tạo Hạt Tri Thức <code>[MD-xxxx]</code> (không cần đi vòng qua Tab 1).</p>
+            <div id="t9BridgeMdDropzone" style="border:2px dashed #94a3b8;background:#f8fafc;border-radius:9px;padding:16px;text-align:center;margin-bottom:8px;">
+              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Kéo thả nhiều file .MD / .TXT vào đây</div>
+              <label class="btn btn-primary" style="cursor:pointer;margin:0;">Hoặc Chọn File .MD / .TXT Từ Máy<input type="file" id="t9BridgeMdFileInp" multiple accept=".md,.txt,.markdown" style="display:none;"></label>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+              <label style="cursor:pointer;font-weight:700;color:#5b21b6;"><input type="checkbox" id="chkT9BridgeMdUseAi"> Dùng AI Gemini chưng cất sâu ngay khi nạp (bỏ tick = băm chuẩn 0đ theo tiêu đề ##)</label>
+            </div>
+            <div id="t9BridgeMdStatus" class="muted" style="margin-top:6px;font-size:12px;font-weight:700;">Sẵn sàng tiếp nhận tối đa 20 file mỗi lượt.</div>
+          </div>
+
+          <div class="card" style="border:1.5px solid #86efac;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <h3 class="card-title" style="margin:0;color:#065f46;">2. Cầu Nối Video 3 Phút &amp; Link GitHub Facebook (<span id="t9BridgeVid3MinCnt">0</span> Video 3p)</h3>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-green" id="btnT9BridgeSyncFbGh" style="padding:4px 9px;font-size:11.5px;font-weight:700;">Đẩy GitHub FB -&gt; Tab 3</button>
+                <button type="button" class="btn btn-primary" id="btnT9BridgeFilterVid3Atoms" style="padding:4px 9px;font-size:11.5px;">Xem Hạt Video 3p</button>
+              </div>
+            </div>
+            <div id="t9BridgeVid3MinBox" style="max-height:200px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- HANG 2: BAN DO LIEN KET CHEO XUYEN TAB + LICH SU TIEN HOA HANG TUAN -->
+        <div class="split-2" style="grid-template-columns:1.45fr 1fr;gap:12px;align-items:start;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <h3 class="card-title" style="margin:0;color:var(--primary);">3. Bản Đồ Liên Kết Chéo &amp; Dọn Trùng Xuyên Tab (FB + Repo + App + Video + Brain)</h3>
+                <span class="muted" style="font-size:12px;">Bấm 1 công cụ hoặc Repo để xem đồng thời bài review FB, video 3 phút, mã nguồn GitHub và hạt Super Brain!</span>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnT9BridgeRefreshEnt" style="padding:5px 10px;font-size:12px;">Quét Lại Xuyên Tab</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <input id="t9BridgeEntSearch" type="search" class="text-input" style="flex:1;min-width:180px;font-size:12px;" placeholder="Tìm công cụ hoặc owner/repo xuyên 5 Tab (VD: claude, mcp, yt-dlp, firecrawl)...">
+              <label style="font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="chkT9BridgeOnlyMulti" checked> Chỉ hiện thực thể xuất hiện &gt;= 2 Tab</label>
+            </div>
+            <div id="t9BridgeEntityList" style="max-height:460px;overflow-y:auto;"></div>
+          </div>
+
+          <div class="card" style="border-top:4px solid #7c3aed;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <h3 class="card-title" style="margin:0;color:#5b21b6;">4. Lịch Sử Tiến Hóa Kho Tri Thức (Weekly Changelog)</h3>
+                <span class="muted" style="font-size:11.5px;">Theo dõi tốc độ tăng trưởng từng tuần &amp; công cụ nổi bật mới</span>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnT9BridgeSnapWeek" style="padding:4px 9px;font-size:11.5px;background:#7c3aed;border-color:#7c3aed;">Chụp Mốc Tuần Này</button>
+            </div>
+            <div id="t9BridgeChangelogBox"></div>
+          </div>
+        </div>
+      </div>
+      <!-- NGAN 10: XUONG THUC CHIEN SAN XUAT, AUDIT 5 TRUC, PRE-FLIGHT, QUIZ & AUTO DNA (V5.4.0 GD5) -->
+      <div id="tab9PaneProdSuite" style="display:none;">
+        <div class="card" style="margin-bottom:12px;border:1.5px solid #fca5a5;background:#fffafa;">
+          <div style="margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0 0 4px 0;color:#991b1b;">Xưởng Thực Chiến Sản Xuất, Kiểm Toán App Cũ &amp; Tự Cập Nhật DNA (GD5 — Bản Hoàn Thiện)</h3>
+            <span class="muted">Khởi tạo dự án mới 1-Click, chấm điểm sức khỏe App cũ 5 trục, phản biện Pre-Flight 5 chốt, ôn kiến thức Architect Quiz, xuất Biên Bản Nghiệm Thu và tự động cập nhật VAM_DNA.md!</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" data-ps-tool="scaffold" style="font-weight:800;">1. Khởi Tạo Dự Án 1-Click (.BAT)</button>
+            <button type="button" class="btn" data-ps-tool="audit" style="font-weight:700;">2. Chấm Điểm Sức Khỏe App Cũ (5 Trục)</button>
+            <button type="button" class="btn" data-ps-tool="preflight" style="font-weight:700;">3. Phản Biện Pre-Flight (5 Câu Hỏi)</button>
+            <button type="button" class="btn" data-ps-tool="quiz" style="font-weight:700;">4. Thử Thách Architect Quiz (3 Phút)</button>
+            <button type="button" class="btn" data-ps-tool="accept" style="font-weight:700;">5. Biên Bản Nghiệm Thu Phase</button>
+            <button type="button" class="btn" data-ps-tool="dna" style="font-weight:700;">6. Tự Cập Nhật VAM_DNA.md</button>
+          </div>
+        </div>
+
+        <div id="psPane_scaffold" class="card">
+          <h3 class="card-title" style="margin-top:0;color:var(--primary);">1. Khởi Tạo Dự Án Mới 1-Click (.BAT Tự Dựng Khung Chuẩn Từ Super Brain)</h3>
+          <div class="split-2" style="gap:10px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="psScafName">Tên dự án mới (không dấu hoặc có dấu)</label>
+              <input id="psScafName" type="text" class="text-input" placeholder="VD: EnglishMaster_THCS">
+            </div>
+            <div>
+              <label class="field-label" for="psScafStack">Hạ tầng đích</label>
+              <input id="psScafStack" type="text" class="text-input" value="HTML/CSS/Vanilla JS Modular + IndexedDB + GAS + Google Sheets (0đ)">
+            </div>
+          </div>
+          <label class="field-label" for="psScafGoal">Mục tiêu &amp; 3 tính năng lõi</label>
+          <textarea id="psScafGoal" class="text-area" rows="3" style="margin-bottom:8px;" placeholder="Mô tả ngắn mục tiêu dự án để bơm thẳng vào GEMINI.md, CLAUDE.md, AGENTS.md và SPEC_TEMPLATE.md..."></textarea>
+          <button type="button" class="btn btn-green" id="btnPsDlScaffoldBat" style="font-weight:800;padding:8px 14px;">Tải File Khởi Tạo Dự Án (.BAT — Dựng Đủ Cây Thư Mục &amp; File Luật)</button>
+        </div>
+
+        <div id="psPane_audit" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:#991b1b;">2. Trình Chấm Điểm Sức Khỏe App Cũ 5 Trục (Vibe Code Health Audit — 0đ Tức Thì)</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:7px;">
+            <label class="btn btn-primary" style="cursor:pointer;margin:0;">Chọn File Code App Cũ (.html/.js/.css/.gs)<input type="file" id="psAuditFilesInp" multiple accept=".html,.js,.css,.gs,.txt" style="display:none;"></label>
+            <span id="psAuditFilesLbl" class="muted" style="font-size:12px;">Hoặc dán thẳng code vào ô bên dưới rồi bấm Chấm Điểm 5 Trục.</span>
+          </div>
+          <textarea id="psAuditPasteCode" class="text-area" rows="4" style="font-family:var(--font-mono);font-size:11.5px;margin-bottom:8px;" placeholder="Dán mã nguồn app cũ cần chấm điểm sức khỏe..."></textarea>
+          <button type="button" class="btn btn-primary" id="btnPsRunHealthAudit" style="background:#dc2626;border-color:#dc2626;font-weight:800;margin-bottom:10px;">Chấm Điểm Sức Khỏe 5 Trục &amp; Chốt Top 3 Việc Cần Sửa</button>
+          <div id="psAuditResultBox" class="card" style="display:none;"></div>
+        </div>
+
+        <div id="psPane_preflight" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:var(--primary);">3. Bộ Câu Hỏi Phản Biện Trước Khi Code (Pre-Flight Interviewer — 5 Chốt Khóa Chặt Yêu Cầu)</h3>
+          <label class="field-label" for="psPfFeat">Tên tính năng sắp giao AI code</label>
+          <input id="psPfFeat" type="text" class="text-input" style="margin-bottom:8px;" placeholder="VD: Thêm chức năng xuất phiếu điểm học sinh ra PDF">
+          <div class="split-2" style="gap:8px;margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="psPfQ1">Câu 1: Dữ liệu lưu ở bảng nào, cột nào?</label>
+              <input id="psPfQ1" type="text" class="text-input" placeholder="VD: IndexedDB + nối cột mới cuối Sheet 1">
+              <label class="field-label" for="psPfQ2" style="margin-top:6px;">Câu 2: Khi dữ liệu rỗng (0 mục) thì hiện gì?</label>
+              <input id="psPfQ2" type="text" class="text-input" placeholder="VD: Hiện hướng dẫn nhập danh sách, 0 báo undefined">
+              <label class="field-label" for="psPfQ3" style="margin-top:6px;">Câu 3: Trên điện thoại (&lt;768px) trông ra sao?</label>
+              <input id="psPfQ3" type="text" class="text-input" placeholder="VD: Xếp 1 cột 100%, nút cao 42px, không tràn ngang">
+            </div>
+            <div>
+              <label class="field-label" for="psPfQ4">Câu 4: Mất mạng / lỗi API / bấm đúp xử lý sao?</label>
+              <input id="psPfQ4" type="text" class="text-input" placeholder="VD: Khóa nút isBusy, báo Toast rõ lỗi, giữ dữ liệu">
+              <label class="field-label" for="psPfQ5" style="margin-top:6px;">Câu 5: Nếu lỗi thì quay về bản cũ (Rollback) thế nào?</label>
+              <input id="psPfQ5" type="text" class="text-input" placeholder="VD: Tách file JS mới độc lập + Backup ZIP trước khi sửa">
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="btn btn-green" id="btnPsBuildPreFlight" style="font-weight:800;">Tạo Prompt Khóa 5 Chốt Pre-Flight</button>
+            <button type="button" class="btn" id="btnPsCopyPreFlight">Copy Prompt</button>
+          </div>
+          <textarea id="psPfOutput" class="text-area" rows="8" style="font-family:var(--font-mono);font-size:12px;"></textarea>
+        </div>
+
+        <div id="psPane_quiz" class="card" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <h3 class="card-title" style="margin:0;color:#5b21b6;">4. Thử Thách Kiến Thức 3 Phút (Architect Quiz — Rèn Tư Duy Hệ Thống)</h3>
+              <span id="psQuizScoreLbl" class="muted" style="font-size:12px;font-weight:700;">Chọn đáp án đúng nhất cho 5 tình huống thực chiến bên dưới</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnPsQuizAiGen" style="background:#7c3aed;border-color:#7c3aed;">AI Sinh 5 Câu Mới Từ Super Brain</button>
+              <button type="button" class="btn" id="btnPsQuizReset">Nạp Bộ 5 Câu Gốc</button>
+            </div>
+          </div>
+          <div id="psQuizContainer"></div>
+        </div>
+
+        <div id="psPane_accept" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:#065f46;">5. Hồ Sơ Nghiệm Thu Sau Mỗi Phase (6 Chốt Bắt Buộc Trước Khi Deploy)</h3>
+          <input id="psAccPhaseName" type="text" class="text-input" style="max-width:360px;margin-bottom:10px;" value="VAM Studio V5.4.0 Final Deploy">
+          <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px;font-size:13px;">
+            <label style="cursor:pointer;"><input type="checkbox" class="ps-acc-chk" data-lbl="Chốt 1: 0 lỗi cú pháp JS, cân bằng 100% ngoặc mở-đóng, 0 biến chưa khai báo." checked> Chốt 1: 0 lỗi cú pháp JS, cân bằng ngoặc 100%, 0 biến chưa khai báo</label>
+            <label style="cursor:pointer;"><input type="checkbox" class="ps-acc-chk" data-lbl="Chốt 2: 100% DOM ID khớp giữa HTML và JavaScript (0 nút chết)." checked> Chốt 2: 100% DOM ID khớp giữa HTML và JavaScript (0 nút chết)</label>
+            <label style="cursor:pointer;"><input type="checkbox" class="ps-acc-chk" data-lbl="Chốt 3: 0 chuỗi API Key / Token / Secret viết cứng trong mã nguồn." checked> Chốt 3: 0 chuỗi API Key / Token / Secret viết cứng trong mã nguồn</label>
+            <label style="cursor:pointer;"><input type="checkbox" class="ps-acc-chk" data-lbl="Chốt 4: Khóa Hợp Đồng Dữ Liệu 100% tương thích ngược (0 xóa/lệch cột cũ)." checked> Chốt 4: Khóa Hợp Đồng Dữ Liệu 100% tương thích ngược (0 lệch cột cũ)</label>
+            <label style="cursor:pointer;"><input type="checkbox" class="ps-acc-chk" data-lbl="Chốt 5: Đã chạy Phòng Máy -> Run Smoke Tests đạt 105/105 PASS, F12 Console 0 lỗi đỏ."> Chốt 5: Đã chạy Phòng Máy -&gt; Run Smoke Tests đạt 105/105 PASS, F12 Console 0 lỗi đỏ</label>
+            <label style="cursor:pointer;"><input type="checkbox" class="ps-acc-chk" data-lbl="Chốt 6: Đã test F5 giữ dữ liệu, kiểm tra Mobile <768px & tạo Backup JSON/Sheet gốc."> Chốt 6: Đã test F5 giữ dữ liệu, kiểm tra Mobile &lt;768px &amp; đã tạo Backup JSON/Sheet gốc</label>
+          </div>
+          <button type="button" class="btn btn-green" id="btnPsExportAcceptMd" style="font-weight:800;">Xuất Biên Bản Nghiệm Thu (.MD)</button>
+        </div>
+
+        <div id="psPane_dna" class="card" style="display:none;">
+          <h3 class="card-title" style="margin-top:0;color:var(--primary);">6. Tự Động Cập Nhật VAM_DNA.md Từ Hiện Trạng Thực Tế</h3>
+          <p class="muted" style="margin-top:0;font-size:12px;">Quét số liệu thực tế của toàn bộ 9 Tab và 16 module để sinh file <code>VAM_DNA.md</code> mới nhất (tự đồng bộ vào bộ nhớ Tab 3 để AI luôn nắm đúng hiện trạng app).</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="btn btn-primary" id="btnPsGenVamDna" style="font-weight:800;">Tự Động Cập Nhật VAM_DNA.md Ngay</button>
+            <button type="button" class="btn btn-green" id="btnPsDlVamDna">Tải File VAM_DNA.md</button>
+          </div>
+          <textarea id="psDnaOutput" class="text-area" rows="13" style="font-family:var(--font-mono);font-size:12px;"></textarea>
+        </div>
+      </div>
     </section>
 </main>
 
@@ -2549,6 +3019,30 @@
   <script src="js/JS_Tab8_Video_Radar.js" defer></script>
   <script src="js/JS_Tab8_DeepDiveStudio.js" defer></script>
   <script src="js/JS_Tab9_SuperBrain.js" defer></script>
+  <script src="js/JS_Tab9_BrainPro.js" defer></script>
+  <script src="js/JS_Tab9_VibeWorkbench.js" defer></script>
+
+  <!-- CUA SO DOC TRUOT SLIDE-OVER READER (V5.4.0 — GIU NGUYEN VI TRI CUON!) -->
+  <div id="vamSlideReaderBackdrop" class="vam-slide-backdrop"></div>
+  <aside id="vamSlideReaderDrawer" class="vam-slide-drawer" aria-label="Đọc nhanh chi tiết">
+    <div class="vam-slide-head">
+      <div style="flex:1;min-width:0;">
+        <h3 id="vamSlideReaderTitle" style="margin:0 0 4px 0;font-size:15.5px;color:var(--primary);line-height:1.35;">Đọc Nhanh</h3>
+        <div id="vamSlideReaderMeta" class="muted" style="font-size:11.5px;"></div>
+      </div>
+      <button type="button" class="btn" id="btnCloseSlideReader" style="padding:4px 9px;font-size:12px;">Đóng (Esc)</button>
+    </div>
+    <div id="vamSlideReaderBody" class="vam-slide-body"></div>
+    <div class="vam-slide-foot">
+      <a class="btn" id="btnSlideReaderOpenUrl" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;font-size:12px;">Mở Link Gốc ↗</a>
+      <button type="button" class="btn btn-green" id="btnSlideReaderJumpTab" style="display:none;font-size:12px;">Mở Trong Tab Gốc</button>
+      <button type="button" class="btn btn-primary" id="btnSlideReaderCopy" style="font-size:12px;">Copy Nội Dung</button>
+    </div>
+  </aside>
+
+  <script src="js/JS_CrossTab_Bridge.js" defer></script>
+  <script src="js/JS_UX_EcoShell.js" defer></script>
+  <script src="js/JS_Production_Suite.js" defer></script>
   <script src="js/JS_System_Boot.js" defer></script>
 </body>
 </html>

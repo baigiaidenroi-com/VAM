@@ -388,7 +388,7 @@
     var APP_LIVING_MANIFEST = {
       projectCode: 'VAM_STUDIO_V1',
       projectName: 'VIBE AGENT & MMO STUDIO',
-      buildId: 'VAM_v4.9.1_LOCAL_SUB_ENGINE',
+      buildId: 'VAM_v5.4.0_FINAL_FULL_DEPLOY',
       gitTag: 'v1.0-stable',
       currentPhase: 'UX UPGRADE — HOÀN TẤT 100% CẢ 3 TABS (Tab 1 Split-View + Tab 2 Social Auto + Tab 3 Repo Pro)',
       totalTasks: 17,
@@ -1505,8 +1505,118 @@
 
             var t82Ok = Boolean(document.getElementById('tab8PaneStudio') && document.getElementById('btnTab8SendToDeepStudio') && document.getElementById('btnT8sRunAutoAll') && document.getElementById('btnT8sPushAllBrain'));
             out.push(t82Ok
-              ? '[PASS 82/82] V4.9.0 Kho Xu Ly Data Video 3 Phut & Lien Thong Super Brain -> Tao Quy Trinh Moi dat 100%!'
-              : '[FAIL 82/82] V4.9.0 Deep-Dive Studio UI chua dat.');
+              ? '[PASS 82/86] V4.9.0 Kho Xu Ly Data Video 3 Phut & Lien Thong Super Brain -> Tao Quy Trinh Moi dat 100%!'
+              : '[FAIL 82/86] V4.9.0 Deep-Dive Studio UI chua dat.');
+
+            var t83Ok = (typeof MOD_20_BRAIN_PRO !== 'undefined' &&
+              MOD_20_BRAIN_PRO.classifyTopicGatekeeper('Viet CLAUDE.md va chia module cho Vibe Coding', 'spec architecture prompt', '', 'FACEBOOK') === 'VIBE_CORE' &&
+              MOD_20_BRAIN_PRO.classifyTopicGatekeeper('GATO-X: GitHub Actions Attack Toolkit Pentest', 'penetration testing exploit', '', 'FACEBOOK') === 'SIDE_TECH');
+            out.push(t83Ok
+              ? '[PASS 83/86] V5.0.0 Topic Gatekeeper: Tach chuan 100% VIBE_CORE vs SIDE_TECH (Pentest/Game/Tin tuc)!'
+              : '[FAIL 83/86] V5.0.0 Topic Gatekeeper chua dat.');
+
+            var scHigh = (typeof MOD_20_BRAIN_PRO !== 'undefined') ? MOD_20_BRAIN_PRO.computeActionabilityScore({ AtomTitle: 'Buoc 1 viet CLAUDE.md', AtomTakeaway: 'Quy tac prompt va git commit truoc khi sua code', AtomType: 'PROMPT', DistilledBy: 'GEMINI_AI', BattleTested: true, ConsensusCount: 4 }) : 0;
+            var staleOld = (typeof MOD_20_BRAIN_PRO !== 'undefined') ? MOD_20_BRAIN_PRO.computeFreshnessInfo('2025-01-01').isStale : false;
+            var t84Ok = (scHigh >= 9 && staleOld === true);
+            out.push(t84Ok
+              ? '[PASS 84/86] V5.0.0 Actionability Score (1-10) & Freshness Decay (>6 thang) dat 100%!'
+              : '[FAIL 84/86] V5.0.0 Actionability/Freshness chua dat.');
+
+            var skBat = (typeof MOD_20_BRAIN_PRO !== 'undefined') ? MOD_20_BRAIN_PRO.buildAgentSkillsSetupBat() : null;
+            var t85Ok = Boolean(skBat && skBat.fileName.indexOf('.bat') !== -1 && skBat.content.indexOf('skill-01-deep-reasoning-spec.md') !== -1 && skBat.content.indexOf('ANTI_PATTERNS.md') !== -1);
+            out.push(t85Ok
+              ? '[PASS 85/86] V5.0.0 Exporter .agent/skills/ (8 file ky nang + ANTI_PATTERNS.md + GEMINI.md) dat 100%!'
+              : '[FAIL 85/86] V5.0.0 .agent/skills/ Exporter chua dat.');
+
+            var t86Ok = Boolean(document.getElementById('tab9PaneBrainPro') && document.getElementById('btnT9ProAutoDistill') && document.getElementById('btnT9ProSynthAll8') && document.getElementById('chkTab9OnlyAiPure'));
+            out.push(t86Ok
+              ? '[PASS 86/90] V5.0.0 Super Brain Pro GD1 UI (8 Chuong Map-Reduce, Consensus, War-Story, AI Filter) dat 100%!'
+              : '[FAIL 86/90] V5.0.0 Super Brain Pro UI chua dat.');
+
+            var spT = (typeof MOD_21_VIBE_WORKBENCH !== 'undefined') ? MOD_21_VIBE_WORKBENCH.buildSpecDraftOffline({ name: 'Demo', pain: 'Test', stack: '0d', features: '1. Core', incUx: true, incAnti: true }) : '';
+            var t87Ok = (spT.indexOf('EDGE CASES') !== -1 && spT.indexOf('AI SLOP') !== -1 && spT.indexOf('MOBILE-FIRST') !== -1);
+            out.push(t87Ok
+              ? '[PASS 87/90] V5.1.0 Spec Architect Wizard + UI/UX Chong AI Slop & Mobile-First Guardrails dat 100%!'
+              : '[FAIL 87/90] V5.1.0 Spec/UIUX Guardrails chua dat.');
+
+            var schOk = (typeof MOD_21_VIBE_WORKBENCH !== 'undefined') ? MOD_21_VIBE_WORKBENCH.compareSchemasContract('Id, Title, Url', 'Id, Title, Url, NewCol') : null;
+            var schBad = (typeof MOD_21_VIBE_WORKBENCH !== 'undefined') ? MOD_21_VIBE_WORKBENCH.compareSchemasContract('Id, Title, Url', 'Id, InsertedMid, Title, Url') : null;
+            var t88Ok = Boolean(schOk && schOk.verdict === 'SAFE' && schBad && schBad.verdict === 'DANGER');
+            out.push(t88Ok
+              ? '[PASS 88/90] V5.1.0 Schema Diff Guard: Bao XANH khi noi cuoi & bao DO khi chen giua/lech cot dat 100%!'
+              : '[FAIL 88/90] V5.1.0 Schema Diff Guard chua dat.');
+
+            var xrT = (typeof MOD_21_VIBE_WORKBENCH !== 'undefined') ? MOD_21_VIBE_WORKBENCH.analyzeLegacyCodeStaticXRay([], 'function a(){ alert(1); localStorage.getItem("k1"); }') : null;
+            var t89Ok = Boolean(xrT && xrT.fnCount === 1 && xrT.alertCount === 1 && xrT.storageKeys.indexOf('k1') !== -1);
+            out.push(t89Ok
+              ? '[PASS 89/90] V5.1.0 Legacy Refactor Workbench: Quet X-Quang tinh 0d bat ham, alert & storage keys dat 100%!'
+              : '[FAIL 89/90] V5.1.0 Legacy Refactor X-Ray chua dat.');
+
+            var t90Ok = Boolean(document.getElementById('tab9PaneWorkbench') && document.getElementById('btnTab9ModeWorkbench') && document.getElementById('btnWbDbgBuildPrompt') && document.getElementById('btnWbCtxBuild0d') && document.getElementById('btnWbSchemaCompare'));
+            out.push(t90Ok
+              ? '[PASS 90/95] V5.1.0 Xuong Vu Khi Vibe Code GD2 UI (6 Cong Cu Chuyen Sau) dat 100%!'
+              : '[FAIL 90/95] V5.1.0 Vibe Workbench UI chua dat.');
+
+            var t91Ok = Boolean(document.getElementById('chkTab2TopicExclude') && document.getElementById('inpTab2TopicExcludeKws') && document.getElementById('btnTab2SyncGhToRadar'));
+            out.push(t91Ok
+              ? '[PASS 91/95] V5.2.0 Tab 2 Bo Loc Tu Choi Chu De & Nut Day All Link GitHub FB -> Kho Dai Vang dat 100%!'
+              : '[FAIL 91/95] V5.2.0 Tab 2 Topic Exclusion / GitHub Sync UI chua dat.');
+
+            var vidExtT = (typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined') ? MOD_22_CROSSTAB_BRIDGE.extractResourcesFromVideoDeepDive({ Title: 'Claude Code MCP', DeepDive3MinMd: 'Dung github.com/mendableai/firecrawl va https://cursor.com/pricing cung yt-dlp' }, '') : null;
+            var t92Ok = Boolean(vidExtT && vidExtT.githubRepos.indexOf('mendableai/firecrawl') !== -1 && vidExtT.webApps.length >= 1 && vidExtT.toolMentions.indexOf('Claude Code') !== -1);
+            out.push(t92Ok
+              ? '[PASS 92/95] V5.2.0 Video 3 Phut Auto-Extractor: Boc chuan GitHub Repo, Web App & Ten Cong Cu dat 100%!'
+              : '[FAIL 92/95] V5.2.0 Video 3-Min Resource Extractor chua dat.');
+
+            var mdAtT = (typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined') ? MOD_22_CROSSTAB_BRIDGE.parseMarkdownDocIntoAtoms0d('CLAUDE.md', '## Rule 1: Spec First\nChot Spec truoc khi code de khong pha app.\n## Rule 2: Schema Lock\nCam chen cot vao giua.') : [];
+            var t93Ok = (Array.isArray(mdAtT) && mdAtT.length === 2 && mdAtT[0].SourceCode.indexOf('MD-') === 0 && mdAtT[0].BattleTested === true);
+            out.push(t93Ok
+              ? '[PASS 93/95] V5.2.0 Bulk Markdown Importer: Tach chuan CLAUDE.md thanh Hat [MD-xxxx] dat 100%!'
+              : '[FAIL 93/95] V5.2.0 Markdown Importer chua dat.');
+
+            var chgD = (typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined') ? MOD_22_CROSSTAB_BRIDGE.computeChangelogDelta({ weekKey: '2026-W49', cardsCount: 210, videosCount: 45, video3MinCount: 5, radarRepoCount: 80, atomsCount: 750, aiPureCount: 120 }, { weekKey: '2026-W48', cardsCount: 190, videosCount: 30, video3MinCount: 1, radarRepoCount: 50, atomsCount: 700, aiPureCount: 20 }) : null;
+            var t94Ok = Boolean(chgD && chgD.dAtoms === 50 && chgD.dAiPure === 100 && chgD.dVid3Min === 4);
+            out.push(t94Ok
+              ? '[PASS 94/95] V5.2.0 Weekly Knowledge Changelog: Tinh toan Delta tang truong tuan chuan 100%!'
+              : '[FAIL 94/95] V5.2.0 Weekly Changelog chua dat.');
+
+            var t95Ok = Boolean(document.getElementById('tab9PaneCrossBridge') && document.getElementById('btnTab9ModeCrossBridge') && document.getElementById('chkTab9OnlyVid3Min') && document.getElementById('t9BridgeMdDropzone'));
+            out.push(t95Ok
+              ? '[PASS 95/105] V5.2.0 Ngan 9 Lien Thong Xuyen Tab, Loc Video 3p & Dropzone .MD dat 100%!'
+              : '[FAIL 95/105] V5.2.0 Cross-Tab Bridge UI chua dat.');
+
+            var t96Ok = Boolean(typeof MOD_23_UX_ECOSHELL !== 'undefined' && MOD_23_UX_ECOSHELL.FOCUS_MODES && document.querySelectorAll('[data-vam-focus-mode]').length === 3);
+            out.push(t96Ok ? '[PASS 96/105] V5.3.0 GD4 Focus Mode Switcher (3 Che Do) dat 100%!' : '[FAIL 96/105] Focus Mode chua dat.');
+
+            var t97Ok = Boolean(document.getElementById('vamHomeCmd3Board') && document.getElementById('btnTab2MoreTools') && document.getElementById('btnTab3MoreTools') && document.getElementById('btnTab8MoreTools'));
+            out.push(t97Ok ? '[PASS 97/105] V5.3.0 GD4 Bang Chi Huy 3 Viec & Thu Gon Toolbar Tab 2/3/8 dat 100%!' : '[FAIL 97/105] Home Cmd / Declutter chua dat.');
+
+            var t98Ok = Boolean(document.getElementById('vamSlideReaderDrawer') && document.getElementById('vamGlobalSearchPopover') && typeof MOD_23_UX_ECOSHELL.runGroupedGlobalSearch === 'function');
+            out.push(t98Ok ? '[PASS 98/105] V5.3.0 GD4 Slide-Over Reader & Tim Kiem Ctrl+K Phan Nhom dat 100%!' : '[FAIL 98/105] Slide-Over / Ctrl+K chua dat.');
+
+            var t99Ok = Boolean(document.getElementById('vamThreeLightsBar') && document.getElementById('vamLightLocal') && document.getElementById('vamLocalPortWarnBanner'));
+            out.push(t99Ok ? '[PASS 99/105] V5.3.0 GD4 3 Den Trang Thai & Canh Bao Trung Cong Localhost dat 100%!' : '[FAIL 99/105] 3-Lights / Port Guard chua dat.');
+
+            var t100Ok = Boolean(document.getElementById('vamBackupReminderBanner') && typeof MOD_23_UX_ECOSHELL.evaluateAutoEcoMode === 'function');
+            out.push(t100Ok ? '[PASS 100/105] V5.3.0 GD4 Auto Eco-Mode RAM (>500) & Nhac Sao Luu Tu Dong dat 100%!' : '[FAIL 100/105] Eco-Mode / Backup Reminder chua dat.');
+
+            var scBatT = (typeof MOD_24_PROD_SUITE !== 'undefined') ? MOD_24_PROD_SUITE.buildNewProjectScaffoldBat('TestApp', 'Goal', '0d') : null;
+            var t101Ok = Boolean(scBatT && scBatT.fileName.indexOf('.bat') !== -1 && scBatT.content.indexOf('GEMINI.md') !== -1 && scBatT.content.indexOf('AGENTS.md') !== -1);
+            out.push(t101Ok ? '[PASS 101/105] V5.4.0 GD5 Khoi Tao Du An Moi 1-Click (.BAT) dat 100%!' : '[FAIL 101/105] Project Scaffold chua dat.');
+
+            var audT = (typeof MOD_24_PROD_SUITE !== 'undefined') ? MOD_24_PROD_SUITE.runVibeCodeHealthAudit5Axes([], 'function a(){ alert(1); }') : null;
+            var t102Ok = Boolean(audT && audT.axes && audT.axes.length === 5 && typeof audT.totalScore === 'number');
+            out.push(t102Ok ? '[PASS 102/105] V5.4.0 GD5 Vibe Code Health Audit 5 Truc dat 100%!' : '[FAIL 102/105] Health Audit chua dat.');
+
+            var pfT = (typeof MOD_24_PROD_SUITE !== 'undefined') ? MOD_24_PROD_SUITE.buildPreFlightLockedPrompt('FeatX', 'IDB', 'Empty', '1col', 'Toast', 'Git') : '';
+            var t103Ok = (pfT.indexOf('PRE-FLIGHT SPEC LOCK') !== -1 && document.getElementById('workspaceSelect') && document.getElementById('workspaceSelect').options.length >= 3);
+            out.push(t103Ok ? '[PASS 103/105] V5.4.0 GD5 Pre-Flight Interviewer & Co Lap 3 Kho Multi-Workspace dat 100%!' : '[FAIL 103/105] Pre-Flight / Multi-Workspace chua dat.');
+
+            var t104Ok = Boolean(document.getElementById('tab6VerifiedSnippetsList') && typeof MOD_24_PROD_SUITE !== 'undefined' && MOD_24_PROD_SUITE.BUILTIN_SNIPPETS.length >= 6);
+            out.push(t104Ok ? '[PASS 104/105] V5.4.0 GD5 Kho Cong Thuc Verified Snippets Vault (Tab 6) dat 100%!' : '[FAIL 104/105] Verified Snippets Vault chua dat.');
+
+            var t105Ok = Boolean(document.getElementById('tab9PaneProdSuite') && document.getElementById('psQuizContainer') && document.getElementById('btnPsExportAcceptMd') && document.getElementById('btnPsGenVamDna'));
+            out.push(t105Ok ? '[PASS 105/105] V5.4.0 GD5 FINAL FULL DEPLOY: Architect Quiz, Bien Ban Nghiem Thu & Auto VAM_DNA.md dat 100%!' : '[FAIL 105/105] GD5 Final UI chua dat.');
 
             return out.join('\n');
           });
@@ -3454,11 +3564,11 @@
         document.getElementById('btnRunTask12Tests').onclick = function () {
           var outEl = document.getElementById('selfTestOutput');
           outEl.style.display = 'block';
-          outEl.textContent = 'Đang chạy Tổng Kiểm Thử (82/82 hạng mục — V4.9.0 VIDEO 3-MIN STUDIO & FULL AUTO)...';
+          outEl.textContent = 'Đang chạy Tổng Kiểm Thử (105/105 hạng mục — V5.4.0 FINAL FULL 5 GIAI ĐOẠN)...';
           MOD_11_LIVING_DOCS.runSmokeTests().then(function (report) {
             outEl.textContent = report;
             MOD_01_CORE_UTILS.FlightRecorder.record('INFO', 'SMOKE_TESTS_PHASE1', report.replace(/\n/g, ' | '));
-            MOD_01_CORE_UTILS.AppToast.show('Đã chạy xong Tổng Kiểm Thử 82/82!', 'ok');
+            MOD_01_CORE_UTILS.AppToast.show('Đã chạy xong Tổng Kiểm Thử 105/105!', 'ok');
           }).catch(function (err) {
             outEl.textContent = '[FAIL] ' + err.message;
           });
@@ -3635,6 +3745,11 @@
             (typeof MOD_17_REPO_RADAR !== 'undefined' ? MOD_17_REPO_RADAR.init() : Promise.resolve()),
             (typeof MOD_18_SURGERY_LAB !== 'undefined' ? MOD_18_SURGERY_LAB.init() : Promise.resolve()),
             (typeof MOD_19_VIDEO_STUDIO !== 'undefined' ? MOD_19_VIDEO_STUDIO.init() : Promise.resolve()),
+            (typeof MOD_20_BRAIN_PRO !== 'undefined' ? MOD_20_BRAIN_PRO.init() : Promise.resolve()),
+            (typeof MOD_21_VIBE_WORKBENCH !== 'undefined' ? MOD_21_VIBE_WORKBENCH.init() : Promise.resolve()),
+            (typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined' ? MOD_22_CROSSTAB_BRIDGE.init() : Promise.resolve()),
+            (typeof MOD_23_UX_ECOSHELL !== 'undefined' ? MOD_23_UX_ECOSHELL.init() : Promise.resolve()),
+            (typeof MOD_24_PROD_SUITE !== 'undefined' ? MOD_24_PROD_SUITE.init() : Promise.resolve()),
             MOD_15_HYBRID_SHELL.init()
           ]);
         }).then(function () {

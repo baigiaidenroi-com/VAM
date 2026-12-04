@@ -31,6 +31,33 @@
         { key: 'edtech_mmo',     label: 'EdTech / MMO / Sản Phẩm', icon: '💰', cls: 't2-kw-folder',   vibeGroup: false, re: /edtech|\bemi\b|\bclil\b|\bmmo\b|saas|kiếm tiền|khách hàng|giáo dục|học viên|giáo viên|y khoa|production|enterprise/i }
       ];
 
+
+      var TOPIC_EXCLUDE_STORAGE_KEY = 'vam_v52_tab2_topic_exclude_cfg';
+      function loadTopicExcludeCfg() {
+        try {
+          var raw = JSON.parse(MOD_01_CORE_UTILS.safeStorage.get(TOPIC_EXCLUDE_STORAGE_KEY, 'null'));
+          if (raw) {
+            state.topicExcludeEnabled = Boolean(raw.enabled);
+            if (Array.isArray(raw.keywords)) state.topicExcludeKeywords = raw.keywords;
+          }
+        } catch (e) {}
+      }
+      function saveTopicExcludeCfg() {
+        MOD_01_CORE_UTILS.safeStorage.set(TOPIC_EXCLUDE_STORAGE_KEY, JSON.stringify({
+          enabled: Boolean(state.topicExcludeEnabled),
+          keywords: state.topicExcludeKeywords || []
+        }));
+      }
+      function shouldExcludeByTopic(rawText) {
+        if (!state.topicExcludeEnabled || !state.topicExcludeKeywords || state.topicExcludeKeywords.length === 0) return false;
+        var low = String(rawText || '').toLowerCase();
+        for (var i = 0; i < state.topicExcludeKeywords.length; i++) {
+          var kw = String(state.topicExcludeKeywords[i] || '').trim().toLowerCase();
+          if (kw.length >= 2 && low.indexOf(kw) !== -1) return true;
+        }
+        return false;
+      }
+
       var VIBE_CODE_PRESET_KEYS = ['vibe_code', 'workflow_spec', 'rules_claudemd', 'folder_module', 'refactor_legacy', 'prompt_skill', 'debug_sec'];
 
       function extractPostTopicTags(rawText) {
@@ -177,7 +204,10 @@
         swipeOpen: false,
         sortMode: 'published_desc',
         lastServerStats: null,
-        selectedTags: []
+        selectedTags: [],
+        topicExcludeEnabled: false,
+        topicExcludeKeywords: ['pentest', 'penetration test', 'exploit', 'attack toolkit', 'pwn request', 'unreal engine', 'game studio', 'unity 3d', 'card rtx', 'crypto', 'forex'],
+        lastExcludedTopicCount: 0
       };
 
       /* Chuan hoa URL & tu nhan dien chinh xac 1 trong 5 nhom nen tang */
@@ -2425,6 +2455,16 @@
           return a.feedOrder - b.feedOrder;
         });
 
+        // Ap dung Bo Loc Tu Choi Theo Chu De (an bai Pentest/Game/Crypto/GPU... neu dang bat)
+        state.lastExcludedTopicCount = 0;
+        if (state.topicExcludeEnabled && state.topicExcludeKeywords.length > 0) {
+          var beforeEx = unifiedList.length;
+          unifiedList = unifiedList.filter(function (en) { return !shouldExcludeByTopic(getEntryRawText(en)); });
+          state.lastExcludedTopicCount = beforeEx - unifiedList.length;
+        }
+        var exStatEl = document.getElementById('tab2TopicExcludeStat');
+        if (exStatEl) exStatEl.textContent = state.topicExcludeEnabled ? ('Đang ẩn ' + state.lastExcludedTopicCount + ' bài lạc đề') : 'Đang tắt';
+
         // Gan nhan tu khoa chu de (1 bai co the co nhieu KW) & ve Tag Cloud ben trai truoc khi loc theo Tag
         unifiedList.forEach(function (en) { en._tags = extractPostTopicTags(getEntryRawText(en)); });
         renderTagCloudPanel(unifiedList);
@@ -2601,6 +2641,7 @@
                   cmtBoxHtml +
                   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
                     '<button type="button" class="btn btn-primary" data-jump-t1="' + esc(card.CardUUID) + '">Mở Trong Tab 1</button>' +
+                    '<button type="button" class="btn" data-vam-slide-card="' + esc(card.CardUUID) + '" style="border-color:#2563eb;color:#1d4ed8;">Đọc Trượt</button>' +
                     '<button type="button" class="btn" data-toggle-expand="1">Mở Full Bài</button>' +
                     '<button type="button" class="btn" data-cb-buster="' + i + '" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;">' + (isClickbaitNoLink ? 'AI Phá Clickbait' : 'AI Tạo Bản Bổ Sung') + '</button>' +
                     (card.ArchiveUrl ? '<a class="btn btn-green" href="' + esc(card.ArchiveUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Mở Drive 0E</a>' : '') +
@@ -2664,6 +2705,7 @@
                   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
                     (hasTools ? '<button type="button" class="btn btn-primary" data-q-repo="' + i + '">Mổ Repo (Tab 3)</button>' : '') +
                     '<button type="button" class="btn btn-green" data-q-approve="' + i + '">Duyệt Cứu -> Tab 1 [A]</button>' +
+                    '<button type="button" class="btn" data-vam-slide-quar="' + esc(it.ItemUUID) + '" style="border-color:#2563eb;color:#1d4ed8;">Đọc Trượt</button>' +
                     '<button type="button" class="btn" data-toggle-expand="1">Mở Full Bài</button>' +
                     '<button type="button" class="btn" data-cb-buster="' + i + '" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;">AI Phá Clickbait</button>' +
                     (it.ArchiveUrl ? '<a class="btn btn-green" href="' + esc(it.ArchiveUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;">Mở Drive 0E</a>' : '') +
@@ -3335,6 +3377,36 @@
             MOD_01_CORE_UTILS.copyPlainText(md, '✓ Đã Copy trọn bộ ' + list.length + ' bài viết (' + Math.round(md.length / 1024) + ' KB) — sẵn sàng dán vào Gemini Pro / NotebookLM!');
           };
         }
+        loadTopicExcludeCfg();
+        var chkEx = document.getElementById('chkTab2TopicExclude');
+        var inpEx = document.getElementById('inpTab2TopicExcludeKws');
+        if (chkEx) {
+          chkEx.checked = state.topicExcludeEnabled;
+          chkEx.onchange = function () {
+            state.topicExcludeEnabled = Boolean(this.checked);
+            saveTopicExcludeCfg();
+            state.page = 1;
+            render();
+          };
+        }
+        if (inpEx) {
+          inpEx.value = (state.topicExcludeKeywords || []).join(', ');
+          inpEx.onchange = function () {
+            state.topicExcludeKeywords = String(this.value || '').split(/[,
+]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+            saveTopicExcludeCfg();
+            state.page = 1;
+            render();
+          };
+        }
+        var bSyncGhT3 = document.getElementById('btnTab2SyncGhToRadar');
+        if (bSyncGhT3) {
+          bSyncGhT3.onclick = function () {
+            if (typeof MOD_22_CROSSTAB_BRIDGE !== 'undefined' && MOD_22_CROSSTAB_BRIDGE.syncFacebookGithubLinksToRepoRadar) {
+              MOD_22_CROSSTAB_BRIDGE.syncFacebookGithubLinksToRepoRadar(false);
+            }
+          };
+        }
         var bSendPb = document.getElementById('btnTab2SendBatchToPlaybook');
         if (bSendPb) {
           bSendPb.onclick = function () {
@@ -3454,7 +3526,8 @@
         formatViDateTime: formatViDateTime,
         normalizeQuarBin: normalizeQuarBin,
         extractPostTopicTags: extractPostTopicTags,
-        TOPIC_TAG_DEFS: TOPIC_TAG_DEFS
+        TOPIC_TAG_DEFS: TOPIC_TAG_DEFS,
+        shouldExcludeByTopic: shouldExcludeByTopic
       };
     })();
     /* === MODULE MOD_05_TAB2_SOCIAL_QUARANTINE END === */
